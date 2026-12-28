@@ -10,20 +10,25 @@ function collect(bids) {
   r.pct = r.e ? Math.round(r.c / r.e * 100) : 0; return r;
 }
 function fmtU(usd) { return fmt(S.cur === 'USD' ? usd : usd * D.rate); }
+/* Occupied units; not a number when the occupancy of one of them is hidden from this person, so the screen says so instead of counting it as vacant */
+function occN(us) { return us.some(function (u) { return u.hidOcc; }) ? NaN : us.filter(function (u) { return occupied(u.id); }).length; }
+function nv(n) { return typeof n === 'number' && isNaN(n) ? t('hid') : n; }
+function pc(n) { return n == null || isNaN(n) ? t('hid') : n + '%'; }
+function vacT(u) { return u.hidOcc ? t('hid') : t('vacant'); }
 function openMaint(m) { return m.status === 'new' || m.status === 'awaiting' || m.status === 'progress'; }
 function statCard(c) {
-  return '<button class="stat"' + attr({ act: 'nav', p: c.nav[0], flt: JSON.stringify(c.nav[1]) }) + '><span class="si ' + (c.tone || '') + '">' + icon(c.ic) + '</span><span class="sl">' + t(c.l) + '</span><b class="sv">' + c.v + '</b>' + (c.s ? '<span class="ss">' + c.s + '</span>' : '') + '</button>';
+  return '<button class="stat"' + attr({ act: 'nav', p: c.nav[0], flt: JSON.stringify(c.nav[1]) }) + '><span class="si ' + (c.tone || '') + '">' + icon(c.ic) + '</span><span class="sl">' + t(c.l) + '</span><b class="sv">' + nv(c.v) + '</b>' + (c.s ? '<span class="ss">' + c.s + '</span>' : '') + '</button>';
 }
-function mini(label, val) { return '<div class="mini"><span>' + label + '</span><b>' + val + '</b></div>'; }
+function mini(label, val) { return '<div class="mini"><span>' + label + '</span><b>' + nv(val) + '</b></div>'; }
 
 /* ---------- Dashboard ---------- */
 function dashCards() {
-  var c = [], occ = D.units.filter(function (u) { return occupied(u.id); }).length, col = collect();
+  var c = [], occ = occN(D.units), col = collect();
   var add = function (k, l, v, s, ic, tone, p, f) { c.push({ k: k, l: l, v: v, s: s, ic: ic, tone: tone, nav: [p, f || {}] }); };
   if (can('buildings')) {
     add('buildings', 'k_buildings', D.buildings.length, '', 'bldg', '', 'buildings');
     add('units', 'k_units', D.units.length, '', 'door', '', 'units', { st: '' });
-    add('occ', 'k_occ', occ, Math.round(occ / D.units.length * 100) + '%', 'door', 'ok', 'units', { st: 'occ' });
+    add('occ', 'k_occ', occ, pc(Math.round(occ / D.units.length * 100)), 'door', 'ok', 'units', { st: 'occ' });
     add('vac', 'k_vac', D.units.length - occ, '', 'door', 'warn', 'units', { st: 'vac' });
   }
   if (can('owners')) { var po = D.owners.filter(function (o) { return o.status === 'pending'; }).length; add('owners', 'k_owners', D.owners.length, po ? tf('k_pending', { n: po }) : '', 'key', '', 'owners', po ? { st: 'pending' } : {}); }
@@ -37,7 +42,7 @@ function dashCards() {
   if (can('payments')) {
     add('due', 'k_due', col.n.due + col.n.part, fmtU(col.due), 'wallet', 'info', 'payments', { tab: 'month', st: 'due' });
     add('late', 'k_late', col.n.late, fmtU(col.late), 'alert', 'bad', 'payments', { tab: 'month', st: 'late' });
-    add('recv', 'k_recv', fmtU(col.c), tf('k_recv_sub', { p: col.pct }), 'ok', 'ok', 'payments', { tab: 'hist', m: CM, st: 'confirmed' });
+    add('recv', 'k_recv', fmtU(col.c), isNaN(col.pct) ? '' : tf('k_recv_sub', { p: col.pct }), 'ok', 'ok', 'payments', { tab: 'hist', m: CM, st: 'confirmed' });
     add('review', 'k_review', D.pays.filter(function (p) { return p.status === 'pending'; }).length, '', 'receipt', 'gold', 'payments', { tab: 'review' });
   }
   if (can('maintenance')) { var aw = D.maint.filter(function (m) { return m.status === 'awaiting'; }).length; add('mopen', 'k_mopen', D.maint.filter(openMaint).length, aw ? tf('k_await', { n: aw }) : '', 'wrench', '', 'maintenance', { st: 'open' }); }
@@ -85,11 +90,11 @@ function pODash() {
   var h = ph(tf('hello', { n: nm(o) }), fd(TODAY) + ' · ' + t('odash_sub'));
   if (o.status === 'pending') h += '<div class="notice gold">' + icon('clock') + '<div><b>' + t('pending_t') + '</b><p>' + t('pending_p') + '</p></div></div>';
   if (!bs.length) return h + card('', empty(t('owner_nob'), 'bldg') + '<div class="center">' + btn('nav', 'user', t('n_profile'), 'pri', null, { p: 'profile' }) + '</div>');
-  var us = D.units.filter(function (u) { return ids.indexOf(u.b) >= 0; }), occ = us.filter(function (u) { return occupied(u.id); }).length, c = collect(ids);
+  var us = D.units.filter(function (u) { return ids.indexOf(u.b) >= 0; }), occ = occN(us), c = collect(ids);
   var aw = D.maint.filter(function (m) { return m.status === 'awaiting' && ids.indexOf(m.b) >= 0; }).length;
   h += collectCard(c);
   var cs = [{ l: 'k_buildings', v: bs.length, ic: 'bldg', nav: ['buildings', {}] }, { l: 'k_units', v: us.length, ic: 'door', nav: ['buildings', {}] },
-    { l: 'k_occ', v: occ, s: Math.round(occ / (us.length || 1) * 100) + '%', ic: 'door', tone: 'ok', nav: ['buildings', {}] }, { l: 'k_vac', v: us.length - occ, ic: 'door', tone: 'warn', nav: ['buildings', {}] },
+    { l: 'k_occ', v: occ, s: pc(Math.round(occ / (us.length || 1) * 100)), ic: 'door', tone: 'ok', nav: ['buildings', {}] }, { l: 'k_vac', v: us.length - occ, ic: 'door', tone: 'warn', nav: ['buildings', {}] },
     { l: 'k_out', v: fmtU(c.e - c.c), ic: 'wallet', tone: 'info', nav: ['payments', { tab: 'month', st: 'due' }] }, { l: 'k_late', v: c.n.late, ic: 'alert', tone: 'bad', nav: ['payments', { tab: 'month', st: 'late' }] },
     { l: 'k_approve', v: aw, ic: 'wrench', tone: aw ? 'gold' : '', nav: ['maintenance', { st: 'awaiting' }] }];
   h += '<div class="stats">' + cs.map(statCard).join('') + '</div>';
@@ -99,10 +104,10 @@ function pODash() {
 
 /* ---------- Buildings and units ---------- */
 function buildingCard(b) {
-  var us = D.units.filter(function (u) { return u.b === b.id; }), occ = us.filter(function (u) { return occupied(u.id); }).length, c = collect([b.id]), o = O(b.ownerId);
+  var us = D.units.filter(function (u) { return u.b === b.id; }), occ = occN(us), c = collect([b.id]), o = O(b.ownerId);
   var mo = D.maint.filter(function (m) { return m.b === b.id && openMaint(m); }).length;
   return '<button class="bcard"' + attr({ act: 'open', p: 'building', id: b.id }) + '><span class="bh"><b>' + nm(b) + '</b><span>' + icon('pin') + bAddr(b) + '</span>' + (bTys(b).length ? '<span class="btys">' + bTys(b).map(function (k) { return ptBadge(k, us.length, us.filter(function (u) { return uTy(u) === k; }).length); }).join(' ') + '</span>' : '') + '</span>' +
-    '<span class="bm"><span><small>' + t('occupancy') + '</small><b>' + occ + ' / ' + us.length + '</b>' + bar(occ / us.length * 100, 'ok') + '</span><span><small>' + tf('collect_short', { m: fmo(CM) }) + '</small><b>' + c.pct + '%</b>' + bar(c.pct, 'gold') + '</span></span>' +
+    '<span class="bm"><span><small>' + t('occupancy') + '</small><b>' + nv(occ) + ' / ' + us.length + '</b>' + bar(occ / us.length * 100 || 0, 'ok') + '</span><span><small>' + tf('collect_short', { m: fmo(CM) }) + '</small><b>' + pc(c.pct) + '</b>' + bar(c.pct || 0, 'gold') + '</span></span>' +
     '<span class="bf"><span>' + (role() === 'owner' ? '' : icon('key') + nm(o)) + '</span>' + (mo ? '<span class="bd warn">' + tf('n_open_maint', { n: mo }) + '</span>' : '') + '</span></button>';
 }
 function pBuildings() {
@@ -119,11 +124,11 @@ function pBuildings() {
 }
 function unitTile(u) {
   var l = activeLease(u.id), x = l && TN(l.t), s = l && rentStatus(l);
-  return '<button class="ut ' + (l ? 'occ' : 'vac') + '"' + attr({ act: 'open', p: 'unit', id: u.id }) + '><b>' + esc(u.label) + '</b><span>' + (l ? nm(x) : t('vacant')) + '</span>' + (l ? (s ? bd('ps_' + s) : bd('ls_active')) : '<span class="bd warn">' + t('vacant') + '</span>') + '</button>';
+  return '<button class="ut ' + (l ? 'occ' : 'vac') + '"' + attr({ act: 'open', p: 'unit', id: u.id }) + '><b>' + esc(u.label) + '</b><span>' + (l ? nm(x) : vacT(u)) + '</span>' + (l ? (s ? bd('ps_' + s) : bd('ls_active')) : '<span class="bd ' + (u.hidOcc ? 'mute' : 'warn') + '">' + vacT(u) + '</span>') + '</button>';
 }
 function pBuilding() {
   var b = B(S.view.id), own = role() === 'owner'; if (!b || (own ? !ownsB(b.id) : !can('buildings'))) return deny();
-  var us = D.units.filter(function (u) { return u.b === b.id; }), occ = us.filter(function (u) { return occupied(u.id); }).length, c = collect([b.id]), o = O(b.ownerId);
+  var us = D.units.filter(function (u) { return u.b === b.id; }), occ = occN(us), c = collect([b.id]), o = O(b.ownerId);
   var acts = (can('reports') || own ? btn('nav', 'chart', t('n_reports'), 'ghost', null, { p: 'reports', flt: JSON.stringify({ b: b.id }) }) : '') +
     (can('buildings', 'e') ? btn('edit-building', 'edit', t('edit'), 'ghost', b.id) + btn('add-unit', 'plus', t('add_unit'), 'ghost', b.id) : '');
   var h = ph(nm(b), icon('pin') + bAddr(b), acts, true);
@@ -164,7 +169,7 @@ function pUnits() {
       if (!ptFit(uTy(u), f)) return false;
       return matchQ(f.q, [u.label, b.en, b.ar, b.en + ' ' + u.label, x && x.en, x && x.ar].concat(uTy(u) ? ptWords([uTy(u)]) : []));
     });
-    return us.length ? count(us.length) + '<div class="list">' + us.map(function (u) { var l = activeLease(u.id), x = l && TN(l.t); return row({ act: 'open', p: 'unit', id: u.id }, '<span class="si">' + icon('door') + '</span>', unitName(u), (l ? nm(x) : t('vacant')) + (uTy(u) ? ' · ' + t('pt_' + uTy(u)) : ''), l ? money(l.rent, l.cur) : '<span class="bd warn">' + t('vacant') + '</span>'); }).join('') + '</div>' : empty(t('no_results'));
+    return us.length ? count(us.length) + '<div class="list">' + us.map(function (u) { var l = activeLease(u.id), x = l && TN(l.t); return row({ act: 'open', p: 'unit', id: u.id }, '<span class="si">' + icon('door') + '</span>', unitName(u), (l ? nm(x) : vacT(u)) + (uTy(u) ? ' · ' + t('pt_' + uTy(u)) : ''), l ? money(l.rent, l.cur) : '<span class="bd ' + (u.hidOcc ? 'mute' : 'warn') + '">' + vacT(u) + '</span>'); }).join('') + '</div>' : empty(t('no_results'));
   });
 }
 function pUnit() {
@@ -176,10 +181,10 @@ function pUnit() {
     [t('unit_desc'), u.desc ? tx(u, 'desc') : '—'], [t('unit_items'), u.items ? tx(u, 'items') : '—'], [t('offer_st'), lst && lst.st === 'av' ? bd('av_now') : l ? bd('st_rd') : bd('not_listed')]])));
   if (l) {
     var s = rentStatus(l), open = can('tenants') || can('payments');
-    h += card(t('cur_lease'), kv([[t('tenant'), can('tenants') ? link('tenant', x.id, nm(x)) : nm(x)], own ? null : [t('phone'), tel(x.phone)], [t('period'), period(l)], [t('rent'), money(l.rent, l.cur) + ' · ' + tf('due_day', { d: l.due })], [t('this_month'), s ? bd('ps_' + s) : '—']]) +
+    h += card(t('cur_lease'), kv([[t('tenant'), can('tenants') ? link('tenant', x.id, nm(x)) : nm(x)], own ? null : [t('phone'), x.hidCon ? t('hid') : tel(x.phone)], [t('period'), period(l)], [t('rent'), money(l.rent, l.cur) + ' · ' + tf('due_day', { d: l.due })], [t('this_month'), s ? bd('ps_' + s) : '—']]) +
       (open ? '<div class="acts">' + btn('open', 'file', t('open_lease'), 'ghost', l.id, { p: 'lease' }) + '</div>' : ''));
   } else {
-    h += card(t('cur_lease'), empty(t('unit_vacant'), 'door') + (lst ? '<p class="center muted">' + (lst.st === 'av' ? t('listed_yes') : t('listed_no')) + ' · TH-' + lst.id + '</p>' : ''));
+    h += card(t('cur_lease'), empty(u.hidOcc ? t('hid') : t('unit_vacant'), u.hidOcc ? 'lock' : 'door') + (lst ? '<p class="center muted">' + (lst.st === 'av' ? t('listed_yes') : t('listed_no')) + ' · TH-' + lst.id + '</p>' : ''));
   }
   if (!own && can('tenants')) { var hist = D.leases.filter(function (z) { return z.u === u.id && z.status !== 'active'; }); h += card(t('unit_hist'), hist.length ? '<div class="list flat">' + hist.map(leaseRow).join('') + '</div>' : empty(t('no_past'))); }
   if (own || can('maintenance')) h += card(t('n_maint'), maintList(D.maint.filter(function (m) { return m.u === u.id; })));
@@ -241,7 +246,7 @@ function pTenant() {
   if (tab === 'over') {
     if (l) { var s = rentStatus(l); h += card(t('cur_lease'), kv([[t('unit'), link('unit', l.u, unitName(U(l.u)))], [t('lease_status'), bd(expiring(l) ? 'ls_expiring' : 'ls_' + l.status) + (l.end ? '' : ' ' + bd('open_ended'))], [t('start'), fd(l.start)], [t('ends'), endInfo(l)], [t('duration'), durTxt(l)], [t('rent'), money(l.rent, l.cur) + ' · ' + tf('due_day', { d: l.due })],
       s ? [t('this_month'), bd('ps_' + s) + (s !== 'paid' ? ' ' + t('left') + ' ' + money(leftAmt(l), l.cur) : '')] : null]) + '<div class="acts">' + btn('open', 'file', t('open_lease'), 'ghost', l.id, { p: 'lease' }) + (can('tenants', 'e') ? btn('lease-term', 'cal', t('edit_term'), 'ghost', l.id) : '') + (can('payments', 'c') && act ? btn('add-payment', 'wallet', t('record_payment'), 'pri', null, { l: l.id }) : '') + '</div>'); }
-    h += card(t('contact'), kv([[t('phone'), tel(x.phone)], [t('phone2'), tel(x.phone2)], [t('email'), x.email ? ltr(x.email) : '—']]));
+    h += card(t('contact'), kv([[t('phone'), x.hidCon ? t('hid') : tel(x.phone)], [t('phone2'), x.hidCon ? t('hid') : tel(x.phone2)], [t('email'), x.hidCon ? t('hid') : x.email ? ltr(x.email) : '—']]));
     h += card(t('internal'), '<div class="note-int">' + icon('lock') + '<span>' + t('internal_hint') + '</span></div>' + kv([[t('note'), tx(x, 'note') || '—'], [t('created'), fd(x.created)],
       [t('consents'), consentChips(x.cons)], [t('cons_when'), consWhen(x.cons)]]) + (can('tenants', 'e') ? '<div class="acts">' + btn('edit-note', 'edit', t('edit_note'), 'ghost sm', x.id) + '</div>' : ''));
   }
@@ -345,7 +350,7 @@ function pPayments() {
   h += seg('payments', tabs, tab);
   if (tab === 'month') {
     var c = collect(f.b ? [f.b] : null);
-    h += '<div class="minis">' + mini(t('expected'), fmtU(c.e)) + mini(t('collected'), fmtU(c.c)) + mini(t('outstanding'), fmtU(c.e - c.c)) + mini(t('rate_col'), c.pct + '%') + '</div>';
+    h += '<div class="minis">' + mini(t('expected'), fmtU(c.e)) + mini(t('collected'), fmtU(c.c)) + mini(t('outstanding'), fmtU(c.e - c.c)) + mini(t('rate_col'), pc(c.pct)) + '</div>';
     h += tbar('payments', t('search_tenants'), bSel('payments', f.b) + chips('payments', 'st', [['', t('all')], ['paid', t('ps_paid')], ['due', t('ps_due_part')], ['late', t('ps_late')]], f.st));
     return h + results(function () {
       var f = F('payments'), ls = monthLeases(f.b ? [f.b] : scopeIds()).filter(function (l) { var s = rentStatus(l), x = TN(l.t), u = U(l.u), b = B(l.b); if (f.st === 'due' ? !(s === 'due' || s === 'part') : f.st && s !== f.st) return false; return matchQ(f.q, [x.en, x.ar, x.phone, u.label, b.en, b.ar]); });
@@ -417,7 +422,7 @@ function pReports() {
   var h = ph(t('n_reports'), label, btn('pdf', 'file', t('export_pdf'), 'ghost'));
   h += '<div class="tb">' + seg('rep', [['m', t('rep_m')], ['h', t('rep_h')], ['y', t('rep_y')]], P) + '<div class="chips">' + selF('reports', 'b', [['', t('all_buildings')]].concat(visBuildings().map(function (b) { return [b.id, nm(b)]; })), f.b, t('building')) + '</div></div>';
   h += heroCard(t('net_owner'), fmtU(T0.net), tf('rep_line', { c: fmtU(T0.c), e: fmtU(T0.e), m: fmtU(T0.mc) }), pct, t('rate_col'));
-  h += '<div class="minis">' + mini(t('expected'), fmtU(T0.e)) + mini(t('collected'), fmtU(T0.c)) + mini(t('rate_col'), pct + '%') + mini(t('maint_cost'), fmtU(T0.mc)) + '</div>';
+  h += '<div class="minis">' + mini(t('expected'), fmtU(T0.e)) + mini(t('collected'), fmtU(T0.c)) + mini(t('rate_col'), pc(pct)) + mini(t('maint_cost'), fmtU(T0.mc)) + '</div>';
   h += card(P === 'm' ? t('col_by_bldg') : t('col_by_month'), '<div class="cols">' + series.map(function (s) { return '<div class="col"><span class="cv">' + fmtU(s[1]) + '</span><span class="cb"><i class="ce" style="height:' + Math.round(s[2] / mx * 100) + '%"></i><i class="cc" style="height:' + Math.round(s[1] / mx * 100) + '%"></i></span><span class="cl">' + s[0] + '</span></div>'; }).join('') + '</div><p class="legend"><span><i class="cc"></i>' + t('collected') + '</span><span><i class="ce"></i>' + t('expected') + '</span></p>');
   h += card(t('by_bldg'), '<div class="scroll"><table class="tbl"><thead><tr><th>' + t('building') + '</th><th>' + t('expected') + '</th><th>' + t('collected') + '</th><th>%</th><th>' + t('maint_cost') + '</th><th>' + t('net') + '</th></tr></thead><tbody>' +
     rows.map(function (r) { return '<tr><td class="name">' + (own || can('buildings') ? link('building', r.b.id, nm(r.b)) : nm(r.b)) + '</td><td>' + fmtU(r.e) + '</td><td>' + fmtU(r.c) + '</td><td>' + (r.e ? Math.round(r.c / r.e * 100) : 0) + '%</td><td>' + fmtU(r.mc) + '</td><td><b>' + fmtU(r.net) + '</b></td></tr>'; }).join('') + '</tbody></table></div><p class="muted">' + t('sample') + '</p>');

@@ -227,7 +227,7 @@ A['add-payment'] = function (d) {
   var ls = activeLeases().filter(function (l) { return scopeIds().indexOf(l.b) >= 0; }), l0 = d.l ? L(d.l) : null;
   var months = [[addMonths(CM + '-01', -1).slice(0, 7), fmo(addMonths(CM + '-01', -1).slice(0, 7))], [CM, fmo(CM)], [nextMonth(CM), fmo(nextMonth(CM))]];
   sheet({ title: t('record_payment'), wide: 1, body: (l0 ? '<p><b>' + nm(TN(l0.t)) + '</b> · ' + unitName(U(l0.u)) + '</p>' : fsel('pl', t('lease') + ' *', [['', t('choose')]].concat(ls.map(function (l) { return [l.id, nm(TN(l.t)) + ' · ' + unitName(U(l.u))]; })), '')) +
-    g2(fm('pa', t('amount') + ' *', l0 ? Math.round(leftAmt(l0) || l0.rent) : '') + curSel('pc', l0 ? l0.cur : 'USD')) + g2(fsel('pm', t('month'), months, CM) + fi('pd', t('pay_date'), TODAY, 'date')) +
+    g2(fm('pa', t('amount') + ' *', l0 ? Math.round(leftAmt(l0) || l0.rent) || '' : '') + curSel('pc', l0 ? l0.cur : 'USD')) + g2(fsel('pm', t('month'), months, CM) + fi('pd', t('pay_date'), TODAY, 'date')) +
     fsel('pmeth', t('method'), [['superqi', t('m_superqi')], ['cash', t('m_cash')], ['bank', t('m_bank')]], 'cash') + ffile('prc', t('receipt_photo'), 'image/*,application/pdf') + '<div class="cks">' + fck('pst', t('share_t'), true) + fck('pso', t('share_o'), true) + '</div>', onOk: function () {
       var l = l0 || L(v('pl')), a = num('pa'); if (!l) return t('need_lease'); if (a <= 0) return t('bad_amount'); if (v('pd') > TODAY) return t('future_date');
       var f = files('prc')[0];
@@ -442,7 +442,7 @@ A.lx = function (d) {
   sheet({ title: esc(ltitle(x)), wide: 1, body: (x.imgs.length ? '<div class="pgrid">' + x.imgs.map(function (i) { return '<img src="' + i.src + '" alt="">'; }).join('') + '</div>' : '') + '<p class="price"><b>' + fmtU(lprice(x)) + '</b> <span class="muted">/ ' + t('per_m') + '</span></p>' +
     kv([[t('location'), lloc(x)], [t('type'), t('ty_' + x.ty)], [t('lease_term'), t('tm' + x.tm)], [t('beds'), x.bd || '—'], [t('baths'), x.ba || '—'], [t('area'), x.ar ? x.ar + ' m²' : '—'], [t('floor'), x.fl || '—'], [t('furnished'), t(x.fu ? 'furn' : 'unfurn')], [t('listed'), fd(x.dt)], [t('ref'), 'TH-' + x.id]]) +
     (x.ap ? '<p class="muted">' + t('approx_rent') + ': ≈ ' + money(x.ap, x.c) + '</p>' : '') + '<h3 class="sh3">' + t('amenities') + '</h3><div class="chips wrap">' + (x.am.length ? x.am.map(function (a) { return '<span class="bd mute">' + t('am_' + a) + '</span>'; }).join('') : '—') + '</div>' + (x.items ? '<h3 class="sh3">' + t('unit_items') + '</h3><p>' + tx(x, 'items') + '</p>' : '') + '<p>' + (x.ds ? tx(x, 'ds') : esc(t('l_desc_def'))) + '</p>' + (x.b ? '<p class="muted sm">' + t('managed_by') + '</p>' : '') +
-    '<div class="acts"><a class="btn pri" href="tel:' + esc(x.ph.replace(/[^\d+]/g, '')) + '">' + icon('phone') + '<span>' + t('call') + '</span></a><a class="btn ghost" href="https://wa.me/' + esc(wa) + '" target="_blank" rel="noopener">' + icon('msg') + '<span>WhatsApp</span></a>' + btn('report', 'flag', t('report'), 'ghost', x.id, { k: 'lst' }) + '</div>' });
+    '<div class="acts"><a class="btn pri" href="tel:' + esc(x.ph.replace(/[^\d+]/g, '')) + '">' + icon('phone') + '<span>' + t('call') + '</span></a><a class="btn ghost" href="https://wa.me/' + esc(wa) + '" target="_blank" rel="noopener">' + icon('msg') + '<span>WhatsApp</span></a>' + '</div>' });
   return 'keep';
 };
 

@@ -142,7 +142,7 @@ var T = {
   rqp_fix: ['Tell us what is wrong. Management will check and correct it.', 'أخبرنا ما الخطأ. ستتحقق الإدارة وتصححه.'], rqp_del: ['The administrator will delete your employee account.', 'سيحذف المدير حساب الموظف الخاص بك.'],
   what_fix: ['What should be corrected?', 'ما الذي يجب تصحيحه؟'], all_tenants: ['All current tenants', 'كل المستأجرين الحاليين'], audience: ['Send to', 'إرسال إلى'], kind: ['Kind', 'النوع'],
   k_rem: ['Reminder', 'تذكير'], k_mnt: ['Maintenance', 'صيانة'], k_gen: ['General', 'عام'], message: ['Message', 'الرسالة'], sent_n: ['Sent ({n})', 'المُرسلة ({n})'], ntf_sent: ['Sent to {n} tenants', 'أُرسل إلى {n} مستأجر'],
-  report: ['Report', 'إبلاغ'], why: ['Why are you reporting this?', 'لماذا تبلّغ عن هذا؟'], details_opt: ['Details (optional)', 'تفاصيل (اختياري)'], report_ok: ['Thank you. Management will review it.', 'شكرًا. ستراجعه الإدارة.'],
+  hid: ['Not shown', 'محجوب'], report: ['Report', 'إبلاغ'], why: ['Why are you reporting this?', 'لماذا تبلّغ عن هذا؟'], details_opt: ['Details (optional)', 'تفاصيل (اختياري)'], report_ok: ['Thank you. Management will review it.', 'شكرًا. ستراجعه الإدارة.'],
   /* Tasks */
   tasks_sub: ['Follow-ups for the team', 'متابعات الفريق'], add_task: ['Add task', 'إضافة مهمة'], search_tasks: ['Search tasks', 'ابحث في المهام'], k_open: ['Open', 'مفتوحة'], k_done: ['Done', 'منجزة'], mine: ['Mine', 'مهامي'],
   no_tasks: ['No tasks.', 'لا توجد مهام.'], task: ['Task', 'المهمة'], due: ['Due', 'الموعد'], assignee: ['Assigned to', 'مُسندة إلى'],
@@ -222,7 +222,7 @@ var T = {
   pol_p5h: ['Your rights', 'حقوقك'], pol_p5: ['Change your choices, ask for a copy or a correction, and delete your account from Account & privacy or from the public deletion page.', 'يمكنك تغيير خياراتك وطلب نسخة أو تصحيح وحذف حسابك من الحساب والخصوصية أو من صفحة الحذف العامة.'],
   pol_p6h: ['Keeping data', 'حفظ البيانات'], pol_p6: ['When an account is deleted, personal data is erased. Lease dates and payment amounts are kept without a name for accounting.', 'عند حذف الحساب تُمسح البيانات الشخصية. وتُحفظ تواريخ العقود ومبالغ الدفعات بدون اسم لأغراض المحاسبة.'],
   pol_t1h: ['Respectful use', 'الاستخدام المحترم'], pol_t1: ['Abuse, threats, fraud, false listings and sharing other people’s private information are not allowed.', 'يُمنع الإساءة والتهديد والاحتيال والإعلانات الكاذبة ونشر معلومات الآخرين الخاصة.'],
-  pol_t2h: ['Reports and blocking', 'البلاغات والحظر'], pol_t2: ['Use Report on any message, notification or listing. Management reviews reports within 24 hours, removes content that breaks these rules and can block the sender.', 'استخدم زر الإبلاغ على أي رسالة أو تنبيه أو إعلان. تراجع الإدارة البلاغات خلال 24 ساعة وتحذف المخالف ويمكنها حظر المرسل.'],
+  pol_t2h: ['Reports and blocking', 'البلاغات والحظر'], pol_t2: ['Use Report on any message or notification. Management reviews reports within 24 hours, removes content that breaks these rules and can block the sender.', 'استخدم زر الإبلاغ على أي رسالة أو تنبيه. تراجع الإدارة البلاغات خلال 24 ساعة وتحذف المخالف ويمكنها حظر المرسل.'],
   pol_t3h: ['Payments', 'المدفوعات'], pol_t3: ['Rent is paid outside the app. A receipt counts only after management confirms it.', 'يُدفع الإيجار خارج التطبيق. ولا يُحتسب الإيصال إلا بعد تأكيد الإدارة.'],
   pol_t4h: ['Listings', 'الإعلانات'], pol_t4: ['Listings show real, available properties. Contact the phone number on the listing to arrange a visit.', 'تعرض الإعلانات عقارات حقيقية ومتاحة. اتصل بالرقم الموجود في الإعلان لترتيب زيارة.'],
   /* Forms */

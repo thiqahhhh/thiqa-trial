@@ -155,7 +155,7 @@
   async function rpc(name, args) { var r = await sb.rpc(name, args || {}); if (r.error) throw r.error; return r.data; }
   /* Reads a whole table in pages. The API returns at most a fixed number of rows per request (1,000 on Supabase),
      so a single request would silently drop rows beyond it. The first page also asks for the exact count. */
-  var ORDER = { employee_permissions: ['employee_id', 'module'], evaluation_criteria: ['key'], owner_internal: ['owner_id'] };
+  var ORDER = { employee_permissions: ['employee_id', 'module'], building_staff: ['building_id', 'employee_id'], unit_staff: ['unit_id', 'employee_id'], evaluation_criteria: ['key'], owner_internal: ['owner_id'] };
   async function q(tbl, sel) {
     var out = [], total = null;
     for (;;) {
@@ -215,7 +215,7 @@
     await fn('finalize-upload', { document_id: doc.id });
     return doc;
   }
-  LV.upload = upload; LV.uuid = uuid; LV.rpc = rpc; LV.rpcAll = rpcAll;
+  LV.q = q; LV.upload = upload; LV.uuid = uuid; LV.rpc = rpc; LV.rpcAll = rpcAll;
 
   /* ---------- Load: server rows into the shapes the screens already use ---------- */
   var SAMPLE = ['owners', 'buildings', 'units', 'tenants', 'leases', 'pays', 'ratings', 'employees', 'maint', 'tasks', 'msgs', 'nts', 'log', 'rpts', 'reqs', 'listings', 'criteria'];
@@ -241,7 +241,9 @@
     var me = await rpc('whoami'); if (!me) throw { code: 'no_profile', message: lt('no_profile') };
     LV.me = me; TODAY = me.today; CM = TODAY.slice(0, 7);
     var can = function (m) { return me.kind === 'admin' || (me.permissions && me.permissions[m] && me.permissions[m].indexOf('v') >= 0); };
-    var R = await Promise.all([q('organizations'), q('exchange_rates', 'iqd_per_usd,effective_at'), q('owners'), q('buildings'), q('units'), q('tenants'), q('leases'), q('payments'),
+    /* With something hidden by the administrator the server gives these rows with the hidden parts emptied; a direct read would leave the whole row out */
+    var lim = !!(me.vis && me.vis.limited), seen = function (tbl) { return lim ? rpcAll('seen_' + tbl) : q(tbl); };
+    var R = await Promise.all([q('organizations'), q('exchange_rates', 'iqd_per_usd,effective_at'), q('owners'), seen('buildings'), seen('units'), seen('tenants'), seen('leases'), seen('payments'),
       q('maintenance_requests'), q('documents', 'id,kind,tenant_id,owner_id,building_id,unit_id,lease_id,payment_id,maintenance_id,path,file_name,mime_type,status,version,uploaded_by,created_at,album_month'),
       q('notifications'), q('employees'), q('employee_permissions'), q('profiles'), q('consent_records'), q('evaluation_criteria'), q('tasks'), q('internal_notes'), q('user_requests'), q('messages'), q('owner_internal')]);
     var org = R[0][0] || {}, rates = R[1], owners = R[2], blds = R[3], units = R[4], tens = R[5], leases = R[6], pays = R[7], maint = R[8], docs = R[9], nts = R[10],
@@ -380,6 +382,8 @@
         });
       }
     }
+    if (me.kind === 'admin') await LV.visCount();
+    if (lim) LV.masked({ buildings: blds, units: units, tenants: tens, leases: leases, payments: pays, states: await rpcAll('seen_rent_states') });
     S.user = { role: me.kind, id: me.kind === 'staff' ? me.employee_id : me.kind === 'owner' ? me.owner_id : me.kind === 'tenant' ? me.tenant_id : null };
     if (me.consents && me.consents.gate_open) S.cons[ukey()] = 1; else delete S.cons[ukey()];
   }
@@ -917,7 +921,7 @@
     if (D.employees.some(function (z) { return z.email === e; })) return { err: t('dup_email') }; if (v('ep') && !okPhone(v('ep'))) return { err: t('bad_phone') };
     var ae = accCheck('e', null, e); if (ae) return { err: ae };
     var x = await rpc('save_employee', { p_id: null, p_full_name: n, p_full_name_ar: v('ea') || null, p_title: v('et') || v('eta') || null, p_phone: phoneE164(v('ep')), p_email: e, p_all_buildings: false, p_active: true });
-    if (v('etp')) { var perm = P(TPL[v('etp')]); for (var m in perm) for (var a in perm[m]) if (!grantable2(m, a)) delete perm[m][a]; await grantAll(x.id, perm); }
+    if (v('etp') && role() === 'admin') { var perm = P(TPL[v('etp')]); for (var m in perm) for (var a in perm[m]) if (!grantable2(m, a)) delete perm[m][a]; await grantAll(x.id, perm); }
     var am = await makeAccount('staff', x.id, e);
     return { ok: am || t('saved'), tone: am ? 'bad' : 'ok', after: function () { go('employee', x.id); } };
   });
