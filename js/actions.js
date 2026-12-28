@@ -235,6 +235,8 @@ A['add-payment'] = function (d) {
       D.pays.push({ id: nid('p'), l: l.id, t: l.t, b: l.b, amt: a, cur: v('pc'), rt: D.rate, month: v('pm'), date: v('pd'), method: v('pmeth'), status: 'confirmed', proof: f ? { n: f.n, src: f.src } : null, rc: { t: v('pst') ? 1 : 0, o: v('pso') ? 1 : 0 }, by: me() });
       lg('pay_add', TN(l.t), { a: money(a, v('pc')) }); toast(t('pay_saved'));
     } });
+  // the currency follows the contract of the chosen tenant; it can still be changed by hand after that
+  var pl = document.getElementById('f_pl'); if (pl) pl.addEventListener('change', function () { var l = L(pl.value); if (l) document.getElementById('f_pc').value = l.cur; });
   return 'keep';
 };
 A.pay = function (d) {
