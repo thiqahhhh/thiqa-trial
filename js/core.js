@@ -18,7 +18,24 @@ function addMonths(s, n) {
 }
 function nextMonth(m) { return addMonths(m + '-01', 1).slice(0, 7); }
 function daysBetween(a, b) { return Math.round((Date.parse(b) - Date.parse(a)) / 864e5); }
-function find(a, id) { for (var i = 0; i < a.length; i++) if (a[i].id === id) return a[i]; return null; }
+/* Looking records up: long lists get an index, so a screen does not walk through every record for every line it shows.
+   The index is only a shortcut: an answer is checked against the list, and a miss still looks through the list itself. */
+var IXS = new WeakMap();
+function find(a, id) {
+  var i, x; if (a.length > 40) {
+    x = IXS.get(a); if (!x) { x = {}; for (i = 0; i < a.length; i++) x[a[i].id] = i; IXS.set(a, x); }
+    i = x[id]; if (i !== undefined && a[i] && a[i].id === id) return a[i];
+  }
+  for (i = 0; i < a.length; i++) if (a[i].id === id) { if (x) { x = {}; for (var j = 0; j < a.length; j++) x[a[j].id] = j; IXS.set(a, x); } return a[i]; }
+  return null;
+}
+/* The records of one tenant, unit, lease or building (k is the field that names it), in list order */
+var GRP = new WeakMap();
+function group(a, k, id) {
+  var g = GRP.get(a), n = a.length; if (!g || g.n !== n || g.z !== a[n - 1] || g.a !== a[0]) { g = { n: n, z: a[n - 1], a: a[0], by: {} }; GRP.set(a, g); }
+  var m = g.by[k]; if (!m) { m = g.by[k] = new Map(); for (var i = 0; i < n; i++) { var v = a[i][k], l = m.get(v); if (l) l.push(a[i]); else m.set(v, [a[i]]); } }
+  return m.get(id) || [];
+}
 function B(id) { return find(D.buildings, id); }
 function U(id) { return find(D.units, id); }
 function O(id) { return find(D.owners, id); }

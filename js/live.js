@@ -127,6 +127,33 @@
     ["choose a revenue category", "اختر فئة إيراد."], ["choose an expense category", "اختر فئة مصروف."], ["this owner has no share in the building", "هذا المالك ليست له حصة في البناية."],
     ["a refund cannot be more than the tenant's credit", "لا يمكن أن يتجاوز المبلغ المُرجَع رصيد المستأجر الدائن."], ["a debt reduction cannot be more than what the tenant owes", "لا يمكن أن يتجاوز التخفيض دين المستأجر."],
     ["already voided", "أُلغي مسبقًا."], ["choose this month or an earlier one", "اختر هذا الشهر أو شهرًا سابقًا."], ["invalid payment method", "طريقة دفع غير صالحة."],
+    ["a building is in this area", "أكو بناية بهذه المنطقة، ما تنحذف."],
+    ["area not found", "المنطقة غير موجودة."],
+    ["the area needs a governorate and a name", "المنطقة تحتاج محافظة واسمًا من حرفين إلى 60 حرفًا."],
+    ["too many areas", "عدد المناطق المضافة وصل الحد الأعلى."],
+    ["a decided request cannot be changed", "لا يُعدَّل طلب تم البتّ فيه."],
+    ["this request was already decided", "تم البتّ في هذا الطلب مسبقًا."],
+    ["this expense needs the manager", "هذا المصروف يحتاج موافقة المدير قبل دفعه."],
+    ["this expense was cancelled", "هذا المصروف ملغى."],
+    ["nothing was changed", "لم يتغير أي شيء في السجل."],
+    ["the wrong record belongs to an earlier month", "السجل الخطأ يعود لشهر سابق: اجعل تاريخ التصحيح في الشهر الحالي."],
+    ["this record cannot be corrected here", "لا يمكن تصحيح هذا السجل هنا؛ ألغه وسجّله من جديد."],
+    ["the corrected record was not posted", "لم يُسجَّل السجل المصحح. لم يتغير شيء."],
+    ["reverse the payments of this item first", "ألغِ دفعات هذا البند أولًا."],
+    ["the amount is more than what is still open", "المبلغ أكبر من المتبقي."],
+    ["this account holds less than the amount to transfer", "رصيد هذا الحساب أقل من المبلغ المراد تحويله."],
+    ["this entry already has a document", "لهذا القيد مستند مرفق مسبقًا."],
+    ["this file supports a posted record", "هذا الملف مستند لسجل محاسبي ويبقى معه."],
+    ["use the building's currency", "استخدم عملة البناية."],
+    ["the chosen buildings do not belong to the chosen owners", "البنايات المختارة لا تعود للملاك المختارين."],
+    ["invalid filter", "اختيار التصفية غير صحيح."],
+    ["invalid selection", "الاختيار غير صحيح."],
+    ["invalid target", "الاختيار غير صحيح."],
+    ["not_found", "غير موجود."],
+    ["invalid payment status change", "لا يمكن تغيير حالة هذه الدفعة بهذا الشكل."],
+    ["append-only table", "لا يمكن تعديل هذا السجل أو حذفه."],
+    ["approval requests are never deleted", "لا تُحذف طلبات الموافقة."],
+    ["this opening debt is already recorded", "هذا الدين الافتتاحي مسجّل. اكتب وصفًا مختلفًا إذا كان دينًا ثانيًا."],
     ["this month is closed; the administrator must reopen it first", "هذا الشهر مغلق؛ يجب أن يعيد المدير فتحه أولا."],
     ["this month is under review; reopen it to add or change records", "هذا الشهر قيد المراجعة؛ أعد فتحه لإضافة السجلات أو تغييرها."],
     ["only a month that has ended can be reviewed or closed", "لا يُراجع أو يُغلق إلا شهر انتهى."], ["close the earlier months first", "أغلق الأشهر السابقة أولا."],
@@ -156,16 +183,35 @@
   /* Reads a whole table in pages. The API returns at most a fixed number of rows per request (1,000 on Supabase),
      so a single request would silently drop rows beyond it. The first page also asks for the exact count. */
   var ORDER = { employee_permissions: ['employee_id', 'module'], building_staff: ['building_id', 'employee_id'], unit_staff: ['unit_id', 'employee_id'], evaluation_criteria: ['key'], owner_internal: ['owner_id'] };
-  async function q(tbl, sel) {
-    var out = [], total = null;
+  async function q(tbl, sel, flt) {
+    var out = [], total = null, f = flt || function (b) { return b; };
     for (;;) {
-      var b = sb.from(tbl).select(sel || '*', total === null ? { count: 'exact' } : undefined);
+      var b = f(sb.from(tbl).select(sel || '*', total === null ? { count: 'exact' } : undefined));
       (ORDER[tbl] || ['id']).forEach(function (c) { b = b.order(c); });
       var r = await b.range(out.length, out.length + 999);
       if (r.error) { if (r.error.code === '42501') return []; throw r.error; }
       if (total === null) total = r.count;
       out = out.concat(r.data || []);
       if (!r.data || !r.data.length || total === null || out.length >= total) return out;
+      /* A long table: the rest is read in four parts side by side, each going on after the last record it has. A record added or
+         removed meanwhile can then neither be missed nor come twice, as it could with numbered pages. */
+      if (!ORDER[tbl] && total > 3000 && /^[0-9a-f-]{36}$/.test(out[0].id)) return [].concat.apply([], await Promise.all(['0', '4', '8', 'c'].map(function (a, i, all) { return part(tbl, sel, f, a, all[i + 1]); })));
+    }
+  }
+  async function part(tbl, sel, f, from, to) {
+    var z = '0000000-0000-0000-0000-000000000000', out = [], last = null;
+    for (;;) {
+      var b = f(sb.from(tbl).select(sel || '*')); b = last ? b.gt('id', last) : b.gte('id', from + z); if (to) b = b.lt('id', to + z);
+      var r = await b.order('id').limit(1000); if (r.error) throw r.error;
+      if (!r.data || !r.data.length) return out; out = out.concat(r.data); last = r.data[r.data.length - 1].id;
+    }
+  }
+  /* What a person with limited sight may see, read page after page: each page goes on after the last record of the one before */
+  async function seenAll(tbl, args, sel) {
+    for (var out = [], last = null; ;) {
+      var b = sb.rpc('seen_' + tbl, Object.assign({}, args, { p_after: last, p_limit: 1000 })); if (sel) b = b.select(sel);
+      var r = await b; if (r.error) throw r.error;
+      if (!r.data || !r.data.length) return out; out = out.concat(r.data); last = r.data[r.data.length - 1].id;
     }
   }
   /* Same for functions that return rows */
@@ -243,10 +289,13 @@
     LV.me = me; TODAY = me.today; CM = TODAY.slice(0, 7);
     var can = function (m) { return me.kind === 'admin' || (me.permissions && me.permissions[m] && me.permissions[m].indexOf('v') >= 0); };
     /* With something hidden by the administrator the server gives these rows with the hidden parts emptied; a direct read would leave the whole row out */
-    var lim = !!(me.vis && me.vis.limited), seen = function (tbl) { return lim ? rpcAll('seen_' + tbl) : q(tbl); };
-    var R = await Promise.all([q('organizations'), q('exchange_rates', 'iqd_per_usd,effective_at'), q('owners'), seen('buildings'), seen('units'), seen('tenants'), seen('leases'), seen('payments'),
-      q('maintenance_requests'), q('documents', 'id,kind,tenant_id,owner_id,building_id,unit_id,lease_id,payment_id,maintenance_id,path,file_name,mime_type,status,version,uploaded_by,created_at,album_month'),
-      q('notifications'), q('employees'), q('employee_permissions'), q('profiles'), q('consent_records'), q('evaluation_criteria'), q('tasks'), q('internal_notes'), q('user_requests'), q('messages'), q('owner_internal'), q('areas')]);
+    var lim = !!(me.vis && me.vis.limited), seen = function (tbl, sel, flt) { return lim ? tbl === 'buildings' ? rpcAll('seen_buildings') : seenAll(tbl, tbl === 'payments' && !ten ? { p_from: LV.from } : {}) : q(tbl, sel, flt); };
+    /* The last year of payments and whatever still waits for review; older ones are fetched by the screens that show them (LV.older).
+       A tenant has few and gets all of them, asked for by name so the server does not look through the company's. */
+    var ten = me.kind === 'tenant' ? me.tenant_id : null, mine = function (b) { return ten ? b.eq('tenant_id', ten) : b; }; LV.lim = lim; LV.from = addMonths(CM + '-01', -12); LV.got = {};
+    var R = await Promise.all([q('organizations'), q('exchange_rates', 'iqd_per_usd,effective_at'), q('owners'), seen('buildings'), seen('units'), seen('tenants'), seen('leases', null, mine), seen('payments', PAYC, ten ? mine : function (b) { return b.or('period.gte.' + LV.from + ',paid_on.gte.' + LV.from + ',status.eq.pending'); }),
+      q('maintenance_requests', null, mine), seenAll('documents', { p_receipts: !!ten }, 'id,kind,tenant_id,owner_id,building_id,unit_id,lease_id,payment_id,maintenance_id,path,file_name,mime_type,status,version,uploaded_by,created_at,album_month'),  // a receipt is looked up when it is opened
+      news(), q('employees'), q('employee_permissions'), q('profiles'), q('consent_records'), q('evaluation_criteria'), q('tasks'), q('internal_notes'), q('user_requests'), q('messages'), q('owner_internal'), q('areas')]);
     var org = R[0][0] || {}, rates = R[1], owners = R[2], blds = R[3], units = R[4], tens = R[5], leases = R[6], pays = R[7], maint = R[8], docs = R[9], nts = R[10],
       emps = R[11], perms = R[12], profs = R[13], cons = R[14], crit = R[15], tasks = R[16], notes = R[17], reqs = R[18], msgs = R[19], oint = R[20] || [];
     blank(); LV.me = me; areaSync((R[21] || []).sort(function (a, b) { return a.created_at < b.created_at ? -1 : 1; }));
@@ -257,7 +306,7 @@
     /* who did it: profile id -> 'admin' or an employee/owner/tenant id, as the screens expect */
     profs.forEach(function (p) { LV.profiles[p.id] = p; });
     var who = function (pid) { var p = LV.profiles[pid]; if (!p) return null; return p.kind === 'admin' ? 'admin' : p.employee_id || p.owner_id || p.tenant_id || null; };
-    var profOf = function (k, id) { return profs.find(function (p) { return p[k] === id; }); };
+    var profOf = function (k, id) { return group(profs, k, id)[0]; };
     var latest = {}; cons.slice().sort(function (a, b) { return a.recorded_at < b.recorded_at ? -1 : 1; }).forEach(function (c) {
       var k = (c.tenant_id ? 't:' + c.tenant_id : c.owner_id ? 'o:' + c.owner_id : 'p:' + c.profile_id) + ':' + c.purpose; latest[k] = c; });
     var consOf = function (pre, id) {
@@ -272,7 +321,7 @@
 
     emps.forEach(function (e) {
       var x = { id: e.id, en: e.full_name, ar: e.full_name_ar || e.full_name, email: e.email || '', phone: e.phone || '', on: e.active, created: day(e.created_at), titleEn: e.title || '', titleAr: e.title_ar || e.title || '', perm: {}, allB: e.all_buildings };
-      perms.filter(function (p) { return p.employee_id === e.id; }).forEach(function (p) { var o = {}; if (p.can_view) o.v = 1; if (p.can_edit) o.e = 1; if (p.can_create) o.c = 1; if (o.v || o.e || o.c) x.perm[p.module] = o; });
+      group(perms, 'employee_id', e.id).forEach(function (p) { var o = {}; if (p.can_view) o.v = 1; if (p.can_edit) o.e = 1; if (p.can_create) o.c = 1; if (o.v || o.e || o.c) x.perm[p.module] = o; });
       var p = acc(x, 'employee_id', e.id); if (p && !p.active) x.on = false;
       D.employees.push(x);
     });
@@ -289,7 +338,7 @@
       D.owners.push(x);
     });
     blds.filter(function (b) { return !b.archived_at; }).forEach(function (b) {
-      var gd = gvIdx(b.city, b.district), us = units.filter(function (u) { return u.building_id === b.id; }), per = {};
+      var gd = gvIdx(b.city, b.district), us = group(units, 'building_id', b.id), per = {};
       us.forEach(function (u) { per[u.floor] = (per[u.floor] || 0) + 1; });
       D.buildings.push({ id: b.id, en: b.name, ar: b.name_ar || b.name, g: gd[0], d: gd[1], addrEn: b.address || '', addrAr: b.address_ar || b.address || '', ownerId: b.owner_id, floors: b.floors || 1,
         per: Math.max(1, Math.max.apply(null, Object.keys(per).map(function (k) { return per[k]; }).concat([1]))), cond: COND[b.condition] || 80, condEn: b.condition_note || '', condAr: b.condition_note || '',
@@ -306,7 +355,7 @@
       }
     });
     tens.forEach(function (t0) {
-      var n = notes.filter(function (z) { return z.tenant_id === t0.id; }).sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; })[0];
+      var n = group(notes, 'tenant_id', t0.id).slice().sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; })[0];
       var x = { id: t0.id, en: t0.full_name, ar: t0.full_name_ar || '', phone: t0.phone, phone2: t0.phone2 || '', email: t0.email || '', on: !t0.archived_at, created: day(t0.created_at),
         note: n ? n.note : '', noteAr: n ? n.note : '', cons: consOf('t:', t0.id), docs: [], blocked: t0.messaging_blocked ? 1 : 0 };
       var p = acc(x, 'tenant_id', t0.id); if (p && !p.active) x.on = false;
@@ -317,11 +366,12 @@
       D.leases.push({ id: l.id, t: l.tenant_id, u: l.unit_id, b: l.building_id, o: b ? b.ownerId : null, start: l.start_date, end: l.end_date, open: l.end_date ? 0 : 1, term: l.term_months,
         moveIn: l.move_in, moveOut: l.move_out, status: l.status, rent: +l.rent_amount, cur: l.currency, due: l.due_day, terms: l.terms || '', termsAr: l.terms || '', endReason: l.end_reason || '', endReasonAr: l.end_reason || '', created: day(l.created_at) });
     });
-    pays.forEach(function (p) {
-      D.pays.push({ id: p.id, l: p.lease_id, t: p.tenant_id, b: p.building_id, amt: +p.amount, cur: p.currency, rt: +p.fx_rate, month: String(p.period).slice(0, 7), date: p.paid_on, method: p.method,
+    LV.payRow = function (p) {
+      return { id: p.id, l: p.lease_id, t: p.tenant_id, b: p.building_id, amt: +p.amount, cur: p.currency, rt: +p.fx_rate, month: String(p.period).slice(0, 7), date: p.paid_on, method: p.method,
         status: p.status, proof: p.receipt_document_id ? { n: 'receipt', doc: p.receipt_document_id } : null, rc: { t: p.share_with_tenant ? 1 : 0, o: p.share_with_owner ? 1 : 0 },
-        by: who(p.reviewed_by || p.submitted_by), reason: p.reject_reason || p.reversal_reason || '' });
-    });
+        by: who(p.reviewed_by || p.submitted_by), reason: p.reject_reason || p.reversal_reason || '' };
+    };
+    pays.forEach(function (p) { D.pays.push(LV.payRow(p)); });
     maint.forEach(function (m) {
       D.maint.push({ id: m.id, b: m.building_id, u: m.unit_id, locEn: m.location || '', locAr: m.location || '', en: m.title, ar: m.title, amt: +m.estimate || 0, cur: m.currency, status: MST[m.status] || 'new',
         _st: m.status, imgs: [], at: day(m.created_at), by: who(m.requested_by), t: m.tenant_id, src: m.source, ok: m.status === 'approved' || m.status === 'in_progress' || m.status === 'done' ? day(m.started_at || m.updated_at) : null,
@@ -371,13 +421,11 @@
 
     /* Internal evaluations: only for people the server lets see them; each read is logged by the server */
     if (can('ratings')) {
-      var list = [], pg;
-      do { pg = await rpc('list_evaluations', { p_search: null, p_building: null, p_limit: 500, p_offset: list.length }); list = list.concat(pg || []); } while (pg && pg.length === 500);
-      for (var i = 0; i < list.length; i++) {
-        if (!list[i].evaluation_count) continue;
-        var tid = list[i].tenant_id, res = await rpc('get_tenant_evaluations', { p_tenant: tid });
-        ((res && res.evaluations) || []).forEach(function (e) {
-          D.ratings.push({ id: e.id, t: tid, l: e.lease_id, sc: e.scores || {}, rehire: e.recommend, basis: e.basis || '', basisAr: e.basis || '', note: e.internal_note || '', noteAr: e.internal_note || '',
+      /* All of them in one request (one entry in the log: the list was read). Opening one tenant's evaluations is logged on its own, see LV.evalSeen */
+      for (var pg, last = null; ;) {
+        pg = (await rpc('evaluations_page', { p_after: last, p_limit: 500 })) || []; if (!pg.length) break; last = pg[pg.length - 1].id;
+        pg.forEach(function (e) {
+          D.ratings.push({ id: e.id, t: e.tenant_id, l: e.lease_id, sc: e.scores || {}, rehire: e.recommend, basis: e.basis || '', basisAr: e.basis || '', note: e.internal_note || '', noteAr: e.internal_note || '',
             by: who(e.created_by), at: day(e.created_at), eby: e.updated_by ? who(e.updated_by) : undefined, eat: e.updated_by ? day(e.updated_at) : undefined, ver: e.version,
             hist: (e.history || []).filter(function (h) { return h.version < e.version; }).map(function (h) { return { sc: h.scores || {}, rehire: h.recommend, basis: h.basis || '', basisAr: h.basis || '', note: h.internal_note || '', noteAr: h.internal_note || '', l: h.lease_id, by: who(h.updated_by || h.created_by), at: day(h.updated_at || h.created_at) }; }) });
         });
@@ -409,6 +457,31 @@
     return M[k] || [k.replace(/_/g, ' '), k.replace(/_/g, ' ')];
   }
   LV.load = load;
+  var PAYC = 'id,lease_id,tenant_id,unit_id,building_id,amount,currency,fx_rate,period,paid_on,method,status,receipt_document_id,share_with_tenant,share_with_owner,reviewed_by,submitted_by,reject_reason,reversal_reason';
+  /* The newest notices; older ones stay on the server */
+  async function news() { var r = await sb.from('notifications').select('*').order('id', { ascending: false }).limit(300); if (r.error) throw r.error; return r.data || []; }
+  /* Payments older than a year: of one tenant or lease at once when its page is opened, of everything (or one building) behind a button */
+  LV.older = function (k, id) {
+    if (!LV.me || LV.me.kind === 'tenant' || !LV.from) return '';
+    var key = k + ':' + id, g = LV.got[key], m = fmo(LV.from.slice(0, 7)), go = function (x) { return '<div class="acts center">' + btn('older', 'history', x, 'ghost', null, { k: k, i: id }) + '</div>'; };
+    if (g === 'ok' || LV.got['all:'] === 'ok') return '';
+    if (g === 'bad') return '<p class="muted center">' + t('older_bad') + '</p>' + go(t('older_again'));
+    if (!g && k === 'all') return go(tf('older_btn', { m: m }));
+    if (!g) setTimeout(function () { getOlder(k, id); }, 0);
+    return '<p class="muted center" role="status">' + t('older_wait') + '</p>';
+  };
+  function getOlder(k, id) {
+    var key = k + ':' + id, got = LV.got, from = LV.from; if (got[key] === 'wait') return; got[key] = 'wait';
+    var f = function (b) { b = b.lt('period', from).lt('paid_on', from); return k === 't' ? b.eq('tenant_id', id) : k === 'l' ? b.eq('lease_id', id) : id ? b.eq('building_id', id) : b; };
+    (LV.lim ? seenAll('payments', { p_before: from, p_tenant: k === 't' ? id : null, p_lease: k === 'l' ? id : null, p_building: k === 'all' && id ? id : null }) : q('payments', PAYC, f)).then(function (rows) {
+      if (LV.got !== got) return; // the data was read again meanwhile
+      rows = rows.filter(function (p) { return !find(D.pays, p.id); }); var add = rows.map(LV.payRow).sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+      D.pays = add.concat(D.pays); if (LV.lim && LV.maskPays) LV.maskPays(rows); got[key] = 'ok'; if (!SH) render();
+    }).catch(function () { if (LV.got === got) { got[key] = 'bad'; if (!SH) render(); } });
+  }
+  A.older = function (d) { delete LV.got[d.k + ':' + (d.i || '')]; getOlder(d.k, d.i || ''); };
+  /* Reading one tenant's evaluations is written to the log, once per visit to the app */
+  var evs = {}; LV.evalSeen = function (tid) { if (evs[tid]) return; evs[tid] = 1; rpc('get_tenant_evaluations', { p_tenant: tid }).catch(function () { delete evs[tid]; }); };
 
   async function reload() { var v0 = S.view, st0 = S.stack; await load(); S.view = v0; S.stack = st0; render(); }
 
@@ -433,6 +506,12 @@
     var orig = A[name];
     A[name] = function (d) { SH = null; var r = orig(d); if (SH) { SH.onOk = null; SH.idem = uuid(); var s = SH; SH.liveOk = function () { return job(d, s); }; } return r; };
   }
+  /* The same money for the same thing on the same day is usually one record typed twice. It is said once; pressing again records it. */
+  LV.twin = async function (s, table, same, status) {
+    var k = JSON.stringify(same); if (s.twin === k) return false;
+    var r = await sb.from(table).select('id').match(same).in('status', status).neq('idempotency_key', s.idem).limit(1).retry(false);
+    if (r.error) throw r.error; if (!r.data.length) return false; s.twin = k; return true;
+  };
   var sheetOk0 = A['sheet-ok'];
   A['sheet-ok'] = function () { if (areaPending()) return 'keep'; if (SH && SH.liveOk) { run(SH.liveOk, true); return 'keep'; } return sheetOk0(); };
   function notLive() { toast(lt('not_live'), 'info'); return 'keep'; }
@@ -667,6 +746,7 @@
   /* ---------- Payments ---------- */
   viaSheet('add-payment', async function (d, s) {
     var l = d.l ? L(d.l) : L(v('pl')), a = num('pa'); if (!l) return { err: t('need_lease') }; if (a <= 0) return { err: t('bad_amount') }; if (v('pd') > TODAY) return { err: t('future_date') };
+    if (await LV.twin(s, 'payments', { lease_id: l.id, amount: a, currency: v('pc'), paid_on: v('pd') }, ['pending', 'confirmed'])) return { err: t('pay_twin') };
     var f = files('prc')[0], doc = f ? await upload(f, 'receipt', 'lease', l.id) : null;
     await rpc('record_payment', { p_lease: l.id, p_amount: a, p_currency: v('pc'), p_period: v('pm') + '-01', p_paid_on: v('pd'), p_method: v('pmeth'), p_idempotency_key: s.idem,
       p_receipt_document: doc ? doc.id : null, p_confirm: can('payments', 'e'), p_fx_rate: null, p_share_tenant: !!v('pst'), p_share_owner: !!v('pso') });
@@ -752,8 +832,8 @@
     await upload(f, kind, entity, id); return { ok: t('doc_saved') };
   });
   A['view-doc'] = function (d) {
-    var doc = LV.docs[d.id]; if (!doc) { toast(t('noperm'), 'bad'); return 'keep'; }
     (async function () {
+      var doc = LV.docs[d.id]; if (!doc) { doc = (await sb.from('documents').select('id,path,file_name,mime_type,version,created_at').eq('id', d.id).maybeSingle()).data; if (!doc) { toast(t('noperm'), 'bad'); return; } }
       var r = await sb.storage.from(BUCKET).createSignedUrl(doc.path, 120);
       if (r.error) { toast(errMsg(r.error), 'bad'); return; }
       var img = /^image\//.test(doc.mime_type);

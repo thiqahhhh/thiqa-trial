@@ -203,7 +203,8 @@
   });
 
   /* Categories: read once per session and after changes */
-  function cats() { var x = cached('cats', async function () { var r = await sb.from('finance_categories').select('*').order('kind').order('code'); if (r.error) throw r.error; LV.fcats = r.data; return r.data; }); return x && x.d ? x.d : []; }
+  async function readCats() { var r = await sb.from('finance_categories').select('*').order('kind').order('code'); if (r.error) throw r.error; LV.fcats = r.data; return r.data; }
+  function cats() { var x = cached('cats', readCats); return x && x.d ? x.d : []; }
 
   /* The currency each building's books are kept in. The shared building list does not carry it, so the record form used to offer dinars for every
      building, also for one kept in dollars. Read once; a building's currency does not change once it has records. */
@@ -504,6 +505,8 @@
   };
   A['fin-add'] = function (d) {
     if (!can('accounting', 'c')) { toast(t('noperm'), 'bad'); return 'keep'; }
+    // the form lists the kinds of expense and income: read them first when the accounting pages have not been opened yet
+    if (!cats().length) { toast(t('fn_loading'), 'info'); readCats().then(function (l) { C.cats = { d: l }; withCur(d.id, function (bc) { return addForm(d, bc); }); }, function (e) { toast(LV.errMsg(e), 'bad'); }); return 'keep'; }
     return withCur(d.id, function (bc) { return addForm(d, bc); });
   };
   function addForm(d, bc) {
@@ -545,6 +548,7 @@
       if (fl && k !== 'opening_debt' && k !== 'tenant_adjustment' && k !== 'owner_adjustment') doc = await docId(s, 'fat', bid);
       if (k === 'expense') {
         if (!v('fce') || (v('fpy') === 'tenant' && !v('fl'))) return { err: t('fn_need') };
+        if (await LV.twin(s, 'expenses', { building_id: bid, category: v('fce'), amount: amt, currency: v('fcur'), spent_on: day }, ['recorded'])) return { err: t('exp_twin') };
         await rpc('record_expense', { p_building: bid, p_category: v('fce'), p_amount: amt, p_currency: v('fcur'), p_spent_on: day, p_description: desc, p_idempotency_key: s.idem, p_unit: null, p_maintenance: null, p_party: v('fp') || null, p_method: meth, p_notes: note, p_document: doc,
           p_payer: v('fpy') || 'owner', p_lease: v('fpy') === 'tenant' ? v('fl') : null, p_paid: v('fpd') !== '0' });
       } else if (k === 'opening_debt') {

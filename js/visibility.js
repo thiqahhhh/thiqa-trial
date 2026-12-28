@@ -41,6 +41,7 @@
   function vis() { return (LV.me && LV.me.vis) || {}; }
   function lim() { return !!vis().limited; }
   function off(f) { return lim() && vis()[f] === 'none'; }
+  LV.maskPays = function (ps) { ps.forEach(function (p) { var x = find(D.pays, p.id); if (!x) return; if (p.currency == null) { x.amt = NaN; x.cur = 'USD'; x.rt = D.rate; } if (p.status == null) x.status = LV.me.kind === 'owner' ? 'confirmed' : ''; }); };
   LV.masked = function (raw) {
     var st = {}; raw.states.forEach(function (s) { st[s.lease_id] = s; });
     raw.units.forEach(function (u) { var x = U(u.id); if (!x) return; if (u.availability == null) x.hidOcc = 1; if (u.currency == null) { x.rent = NaN; x.approx = 0; x.cur = 'USD'; var l = D.listings.find(function (z) { return z.u === u.id; }); if (l) { l.pr = NaN; l.c = 'USD'; l.ap = 0; } } });
@@ -49,7 +50,7 @@
       if (r.currency == null) { l.rent = NaN; l.cur = 'USD'; l.due = '—'; }
       if (r.start_date == null) { l.hidDates = 1; l.start = l.moveIn = l.created = NOD; l.end = null; l.moveOut = r.status === 'completed' || r.status === 'terminated' ? NOD : null; }
     });
-    raw.payments.forEach(function (p) { var x = find(D.pays, p.id); if (!x) return; if (p.currency == null) { x.amt = NaN; x.cur = 'USD'; x.rt = D.rate; } if (p.status == null) x.status = LV.me.kind === 'owner' ? 'confirmed' : ''; });
+    LV.maskPays(raw.payments);
     raw.tenants.forEach(function (r) { var x = TN(r.id); if (x && r.phone == null) x.hidCon = 1; if (x && r.full_name == null) { x.hidName = 1; x.en = T.vs_tenant[0]; x.ar = T.vs_tenant[1]; } });
     if (vis().name !== 'all') D.tenants.forEach(function (x) { if (x._lite && x.en === 'Tenant') { x.en = T.vs_tenant[0]; x.ar = T.vs_tenant[1]; } });
     /* a lease whose tenant is not in the list at all */

@@ -51,6 +51,7 @@ function pRating() {
 
 /* ---------- Panel used on the tenant profile and on the rating page ---------- */
 function ratingPanel(x) {
+  if (window.LIVE && LIVE.evalSeen && ratings(x.id).length) LIVE.evalSeen(x.id);
   var rs = ratings(x.id), r = rs[0];
   var h = '<div class="notice gold">' + icon('lock') + '<p>' + t('rating_internal') + '</p></div>';
   var add = can('ratings', 'c') ? btn('rate', 'plus', t('rate_new'), r ? 'ghost' : 'pri', x.id) : '';

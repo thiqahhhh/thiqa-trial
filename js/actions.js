@@ -8,7 +8,7 @@ function today() { return TODAY; }
 function tenantOpts(free) { return D.tenants.filter(function (x) { return !x.deleted && (!free || !curLease(x.id)); }).map(function (x) { return [x.id, nm(x) + ' · ' + esc(x.phone)]; }); }
 function vacantOpts(sel) {
   var o = [];
-  visBuildings().forEach(function (b) { var us = D.units.filter(function (u) { return u.b === b.id && (u.id === sel || !D.leases.some(function (l) { return l.u === u.id && (l.status === 'active' || l.status === 'pending'); })); }); if (us.length) { o.push(['__g', nm(b)]); us.forEach(function (u) { o.push([u.id, nm(b) + ' · ' + esc(u.label)]); }); o.push(['__ge']); } });
+  visBuildings().forEach(function (b) { var us = group(D.units, 'b', b.id).filter(function (u) { return u.id === sel || !group(D.leases, 'u', u.id).some(function (l) { return l.status === 'active' || l.status === 'pending'; }); }); if (us.length) { o.push(['__g', nm(b)]); us.forEach(function (u) { o.push([u.id, nm(b) + ' · ' + esc(u.label)]); }); o.push(['__ge']); } });
   return o;
 }
 function bOpts() { return visBuildings().map(function (b) { return [b.id, nm(b)]; }); }
@@ -93,6 +93,7 @@ function setCons(x, k, on) {
   if (was && !on && k === 'docs') { x.docs = x.docs.filter(function (d) { return d.kind === 'contract'; }); return 'cons_docs_off'; }
 }
 A.quick = function () { sheet({ title: t('new'), body: '<div class="list flat">' + quickAdds().map(function (q) { return row({ act: q[0], via: 'q' }, '<span class="si">' + icon(q[1]) + '</span>', t(q[2]), '', ''); }).join('') + '</div>' }); return 'keep'; };
+A.showmore = function (d) { S.more = { k: d.k, n: +d.n }; };
 A.more = function () { sheet({ title: t('more'), body: '<div class="list flat mgrid">' + navItems().slice(4).map(function (x) { return row({ act: 'nav', p: x[0] }, '<span class="si">' + icon(x[1]) + '</span>', t(x[2]), '', badgeFor(x[0])); }).join('') + row({ act: 'nav', p: 'account' }, '<span class="si">' + icon('user') + '</span>', t('n_account'), '', '') + '</div>' }); return 'keep'; };
 A['sheet-x'] = function () { closeSheet(); return 'keep'; };
 A['sheet-ok'] = function () { if (areaPending()) return 'keep'; var e = SH && SH.onOk && SH.onOk(); if (typeof e === 'string') { formErr(e); return 'keep'; } closeSheet(); };
@@ -139,7 +140,7 @@ function makeLease(x) {
   var uid = v('lu'), tm = readTerm(), r = num('lr');
   if (!uid) return t('need_unit'); if (typeof tm === 'string') return tm; if (r <= 0) return t('bad_amount');
   var s = tm.s, e = tm.e;
-  if (D.leases.some(function (l) { return l.u === uid && (l.status === 'active' || l.status === 'pending'); })) return t('unit_taken');
+  if (group(D.leases, 'u', uid).some(function (l) { return l.status === 'active' || l.status === 'pending'; })) return t('unit_taken');
   if (curLease(x.id)) return t('has_lease');
   var u = U(uid), b = B(u.b), st = s <= TODAY ? 'active' : 'pending';
   var l = { id: nid('l'), t: x.id, u: uid, b: u.b, o: b.ownerId, start: s, end: e, open: tm.open ? 1 : 0, moveIn: st === 'active' ? s : null, moveOut: null, status: st, rent: r, cur: v('lcur'), due: Math.max(1, Math.min(28, num('ld') || 1)), terms: v('lt'), termsAr: v('lt'), endReason: '', created: TODAY };

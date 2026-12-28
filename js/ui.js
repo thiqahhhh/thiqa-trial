@@ -44,12 +44,12 @@ function whoName(id) { if (!id) return '—'; if (id === 'admin') return t('admi
 function log(k, o) { D.log.unshift({ at: TODAY + ' ' + clock(), who: S.user ? (S.user.role === 'admin' ? 'admin' : S.user.id) : null, k: k, o: o || {} }); }
 
 /* Leases, rent and ratings */
-function tenantLeases(tid) { return D.leases.filter(function (l) { return l.t === tid; }).sort(function (a, b) { return a.start < b.start ? 1 : -1; }); }
-function activeLease(uid) { return D.leases.find(function (l) { return l.u === uid && l.status === 'active'; }); }
-function curLease(tid) { return D.leases.find(function (l) { return l.t === tid && l.status === 'active'; }) || D.leases.find(function (l) { return l.t === tid && l.status === 'pending'; }); }
-function isCurrent(x) { return D.leases.some(function (l) { return l.t === x.id && (l.status === 'active' || l.status === 'pending'); }); }
-function activeLeases(bid) { return D.leases.filter(function (l) { return l.status === 'active' && (!bid || l.b === bid); }); }
-function monthPaid(l, m) { m = m || CM; return D.pays.filter(function (p) { return p.l === l.id && p.month === m && p.status === 'confirmed'; }).reduce(function (s, p) { return s + inLease(p.amt, p.cur, l); }, 0); }
+function tenantLeases(tid) { return group(D.leases, 't', tid).slice().sort(function (a, b) { return a.start < b.start ? 1 : -1; }); }
+function activeLease(uid) { return group(D.leases, 'u', uid).find(function (l) { return l.status === 'active'; }); }
+function curLease(tid) { var ls = group(D.leases, 't', tid); return ls.find(function (l) { return l.status === 'active'; }) || ls.find(function (l) { return l.status === 'pending'; }); }
+function isCurrent(x) { return group(D.leases, 't', x.id).some(function (l) { return l.status === 'active' || l.status === 'pending'; }); }
+function activeLeases(bid) { return (bid ? group(D.leases, 'b', bid) : D.leases).filter(function (l) { return l.status === 'active'; }); }
+function monthPaid(l, m) { m = m || CM; return group(D.pays, 'l', l.id).filter(function (p) { return p.month === m && p.status === 'confirmed'; }).reduce(function (s, p) { return s + inLease(p.amt, p.cur, l); }, 0); }
 function rentStatus(l, m) {
   m = m || CM; if (l.status !== 'active' || l.start.slice(0, 7) > m) return null;
   var p = monthPaid(l, m); if (p >= l.rent * 0.995) return 'paid'; if (p > 0) return 'part';
@@ -57,11 +57,11 @@ function rentStatus(l, m) {
   return TODAY > due ? 'late' : 'due';
 }
 function leftAmt(l) { return Math.max(0, l.rent - monthPaid(l)); }
-function hasPending(l) { return D.pays.some(function (p) { return p.l === l.id && p.status === 'pending'; }); }
+function hasPending(l) { return group(D.pays, 'l', l.id).some(function (p) { return p.status === 'pending'; }); }
 function expiring(l) { return l.status === 'active' && !!l.end && daysBetween(TODAY, l.end) <= 60; }
 function endTxt(l) { return l.end ? fd(l.end) : t('open_ended'); }
 function period(l) { return fd(l.start) + ' – ' + endTxt(l); }
-function ratings(tid) { return D.ratings.filter(function (r) { return r.t === tid; }).sort(function (a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : 0; }); }
+function ratings(tid) { return group(D.ratings, 't', tid).slice().sort(function (a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : 0; }); }
 function avgScore(r) { var ks = D.criteria.filter(function (c) { return r.sc[c.k]; }); if (!ks.length) return 0; return ks.reduce(function (s, c) { return s + r.sc[c.k]; }, 0) / ks.length; }
 function grade(v) { return v >= 4.5 ? 'g1' : v >= 3.5 ? 'g2' : v >= 2.5 ? 'g3' : 'g4'; }
 function unitName(u) { return nm(B(u.b)) + ' · ' + esc(u.label); }
@@ -169,6 +169,14 @@ function chips(k, key, opts, cur) { return opts.map(function (o) { return '<butt
 function chipT(k, key, on, label) { return '<button class="chip' + (on ? ' on' : '') + '" aria-pressed="' + !!on + '"' + attr({ act: 'fltt', k: k, key: key }) + '>' + label + '</button>'; }
 function selF(k, key, opts, cur, label) { return '<select class="chip sel" data-fsel="' + k + '|' + key + '" aria-label="' + esc(label) + '">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === cur ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'; }
 function bSel(k, cur) { return selF(k, 'b', [['', t('all_buildings')]].concat(visBuildings().map(function (b) { return [b.id, nm(b)]; })), cur, t('building')); }
+/* Long lists: the first part, and a button for more. The count above the list is always the full one. */
+var MANY = 150;
+function many(list, f) {
+  var k = JSON.stringify([S.view, S.tab, S.f, S.lang]), n = S.more && S.more.k === k ? S.more.n : MANY;
+  return list.slice(0, n).map(f).join('') + (list.length > n ? '<div class="acts center">' + btn('showmore', 'more', tf('show_more', { n: list.length - n }), 'ghost', null, { k: k, n: n + MANY * 2 }) + '</div>' : '');
+}
+/* Payments older than a year are fetched when a screen asks for them (live app); the demo already has everything */
+function older(k, id) { return window.LIVE && LIVE.older ? LIVE.older(k, id || '') : ''; }
 function results(fn) { CUR.results = fn; return '<div id="results">' + fn() + '</div>'; }
 function count(n) { return '<p class="count">' + tf('n_results', { n: n }) + '</p>'; }
 

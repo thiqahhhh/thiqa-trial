@@ -1,5 +1,5 @@
 /* Pages for the admin, employees and owners */
-function monthLeases(bids) { return activeLeases().filter(function (l) { return l.start.slice(0, 7) <= CM && (!bids || bids.indexOf(l.b) >= 0); }); }
+function monthLeases(bids) { return (bids ? [].concat.apply([], bids.map(function (b) { return activeLeases(b); })) : activeLeases()).filter(function (l) { return l.start.slice(0, 7) <= CM; }); }
 function scopeIds() { return visBuildings().map(function (b) { return b.id; }); }
 function collect(bids) {
   var r = { e: 0, c: 0, n: { paid: 0, part: 0, due: 0, late: 0 }, due: 0, late: 0 };
@@ -104,8 +104,8 @@ function pODash() {
 
 /* ---------- Buildings and units ---------- */
 function buildingCard(b) {
-  var us = D.units.filter(function (u) { return u.b === b.id; }), occ = occN(us), c = collect([b.id]), o = O(b.ownerId);
-  var mo = D.maint.filter(function (m) { return m.b === b.id && openMaint(m); }).length;
+  var us = group(D.units, 'b', b.id), occ = occN(us), c = collect([b.id]), o = O(b.ownerId);
+  var mo = group(D.maint, 'b', b.id).filter(openMaint).length;
   return '<button class="bcard"' + attr({ act: 'open', p: 'building', id: b.id }) + '><span class="bh"><b>' + nm(b) + '</b><span>' + icon('pin') + bAddr(b) + '</span>' + (bTys(b).length ? '<span class="btys">' + bTys(b).map(function (k) { return ptBadge(k, us.length, us.filter(function (u) { return uTy(u) === k; }).length); }).join(' ') + '</span>' : '') + '</span>' +
     '<span class="bm"><span><small>' + t('occupancy') + '</small><b>' + nv(occ) + ' / ' + us.length + '</b>' + bar(occ / us.length * 100 || 0, 'ok') + '</span><span><small>' + tf('collect_short', { m: fmo(CM) }) + '</small><b>' + pc(c.pct) + '</b>' + bar(c.pct || 0, 'gold') + '</span></span>' +
     '<span class="bf"><span>' + (role() === 'owner' ? '' : icon('key') + nm(o)) + '</span>' + (mo ? '<span class="bd warn">' + tf('n_open_maint', { n: mo }) + '</span>' : '') + '</span></button>';
@@ -128,7 +128,7 @@ function unitTile(u) {
 }
 function pBuilding() {
   var b = B(S.view.id), own = role() === 'owner'; if (!b || (own ? !ownsB(b.id) : !can('buildings'))) return deny();
-  var us = D.units.filter(function (u) { return u.b === b.id; }), occ = occN(us), c = collect([b.id]), o = O(b.ownerId);
+  var us = group(D.units, 'b', b.id), occ = occN(us), c = collect([b.id]), o = O(b.ownerId);
   var acts = (can('reports') || own ? btn('nav', 'chart', t('n_reports'), 'ghost', null, { p: 'reports', flt: JSON.stringify({ b: b.id }) }) : '') +
     (can('buildings', 'e') ? btn('edit-building', 'edit', t('edit'), 'ghost', b.id) + btn('add-unit', 'plus', t('add_unit'), 'ghost', b.id) : '');
   var h = ph(nm(b), icon('pin') + bAddr(b), acts, true);
@@ -145,10 +145,10 @@ function pBuilding() {
   if (tab === 'tenants') {
     var sub = S.tab.btn || 'cur';
     h += seg('btn', [['cur', t('t_cur')], ['past', t('t_past')]], sub);
-    if (sub === 'cur') { var al = activeLeases(b.id); h += al.length ? '<div class="list">' + al.map(function (l) { return tenantRow(TN(l.t)); }).join('') + '</div>' : empty(t('no_results')); }
-    else { var pl = D.leases.filter(function (l) { return l.b === b.id && (l.status === 'completed' || l.status === 'terminated'); }); h += pl.length ? '<div class="list">' + pl.map(leaseRow).join('') + '</div>' : empty(t('no_past')); }
+    if (sub === 'cur') { var al = activeLeases(b.id); h += al.length ? '<div class="list">' + many(al, function (l) { return tenantRow(TN(l.t)); }) + '</div>' : empty(t('no_results')); }
+    else { var pl = group(D.leases, 'b', b.id).filter(function (l) { return (l.status === 'completed' || l.status === 'terminated'); }); h += pl.length ? '<div class="list">' + many(pl, leaseRow) + '</div>' : empty(t('no_past')); }
   }
-  if (tab === 'pays') h += '<div class="list">' + monthLeases([b.id]).map(payMonthRow).join('') + '</div>' + card(t('recent_pays'), payList(D.pays.filter(function (p) { return p.b === b.id && p.status === 'confirmed' && (!own || p.rc.o); }).slice(-8).reverse()));
+  if (tab === 'pays') h += '<div class="list">' + monthLeases([b.id]).map(payMonthRow).join('') + '</div>' + card(t('recent_pays'), payList(group(D.pays, 'b', b.id).filter(function (p) { return p.status === 'confirmed' && (!own || p.rc.o); }).slice(-8).reverse()));
   if (tab === 'maint') h += (can('maintenance', 'c') ? '<div class="right">' + btn('add-maint', 'plus', t('add_maint'), 'pri', null, { b: b.id }) + '</div>' : '') + maintList(D.maint.filter(function (m) { return m.b === b.id; }));
   if (tab === 'photos') {
     var up = can('documents', 'c') || can('buildings', 'e');
@@ -169,7 +169,7 @@ function pUnits() {
       if (!ptFit(uTy(u), f)) return false;
       return matchQ(f.q, [u.label, b.en, b.ar, b.en + ' ' + u.label, x && x.en, x && x.ar].concat(uTy(u) ? ptWords([uTy(u)]) : []));
     });
-    return us.length ? count(us.length) + '<div class="list">' + us.map(function (u) { var l = activeLease(u.id), x = l && TN(l.t); return row({ act: 'open', p: 'unit', id: u.id }, '<span class="si">' + icon('door') + '</span>', unitName(u), (l ? nm(x) : vacT(u)) + (uTy(u) ? ' · ' + t('pt_' + uTy(u)) : ''), l ? money(l.rent, l.cur) : '<span class="bd ' + (u.hidOcc ? 'mute' : 'warn') + '">' + vacT(u) + '</span>'); }).join('') + '</div>' : empty(t('no_results'));
+    return us.length ? count(us.length) + '<div class="list">' + many(us, function (u) { var l = activeLease(u.id), x = l && TN(l.t); return row({ act: 'open', p: 'unit', id: u.id }, '<span class="si">' + icon('door') + '</span>', unitName(u), (l ? nm(x) : vacT(u)) + (uTy(u) ? ' · ' + t('pt_' + uTy(u)) : ''), l ? money(l.rent, l.cur) : '<span class="bd ' + (u.hidOcc ? 'mute' : 'warn') + '">' + vacT(u) + '</span>'); }) + '</div>' : empty(t('no_results'));
   });
 }
 function pUnit() {
@@ -187,7 +187,7 @@ function pUnit() {
     h += card(t('cur_lease'), empty(u.hidOcc ? t('hid') : t('unit_vacant'), u.hidOcc ? 'lock' : 'door') + (lst ? '<p class="center muted">' + (lst.st === 'av' ? t('listed_yes') : t('listed_no')) + ' · TH-' + lst.id + '</p>' : ''));
   }
   if (!own && can('tenants')) { var hist = D.leases.filter(function (z) { return z.u === u.id && z.status !== 'active'; }); h += card(t('unit_hist'), hist.length ? '<div class="list flat">' + hist.map(leaseRow).join('') + '</div>' : empty(t('no_past'))); }
-  if (own || can('maintenance')) h += card(t('n_maint'), maintList(D.maint.filter(function (m) { return m.u === u.id; })));
+  if (own || can('maintenance')) h += card(t('n_maint'), maintList(group(D.maint, 'u', u.id)));
   return h;
 }
 
@@ -226,7 +226,7 @@ function pTenants() {
       if (tab !== 'past' && f.exp && !(l && expiring(l))) return false;
       return matchQ(f.q, tenantFields(x));
     }).sort(function (a, b) { return (ar() ? a.ar : a.en).localeCompare(ar() ? b.ar : b.en); });
-    return rs.length ? count(rs.length) + '<div class="list">' + rs.map(tenantRow).join('') + '</div>' : empty(t('no_results'), 'users');
+    return rs.length ? count(rs.length) + '<div class="list">' + many(rs, tenantRow) + '</div>' : empty(t('no_results'), 'users');
   });
 }
 function pTenant() {
@@ -251,7 +251,7 @@ function pTenant() {
       [t('consents'), consentChips(x.cons)], [t('cons_when'), consWhen(x.cons)]]) + (can('tenants', 'e') ? '<div class="acts">' + btn('edit-note', 'edit', t('edit_note'), 'ghost sm', x.id) + '</div>' : ''));
   }
   if (tab === 'leases') h += '<div class="list">' + tenantLeases(x.id).map(leaseRow).join('') + '</div>';
-  if (tab === 'pays') h += (can('payments', 'c') && act ? '<div class="right">' + btn('add-payment', 'wallet', t('record_payment'), 'pri', null, { l: l.id }) + '</div>' : '') + card('', payList(D.pays.filter(function (p) { return p.t === x.id; }).slice().reverse(), true));
+  if (tab === 'pays') h += (can('payments', 'c') && act ? '<div class="right">' + btn('add-payment', 'wallet', t('record_payment'), 'pri', null, { l: l.id }) + '</div>' : '') + card('', payList(group(D.pays, 't', x.id).slice().reverse(), true) + older('t', x.id));
   if (tab === 'docs') h += (x.cons.docs ? '' : '<div class="notice">' + icon('shield') + '<p>' + t('docs_nocons') + '</p></div>') + card(t('documents'), docList(x.docs, 't', x.id), can('documents', 'c') ? btn('add-doc', 'upload', t('upload'), 'ghost sm', x.id, { ow: 't' }) : '');
   if (tab === 'rating') h += ratingPanel(x);
   if (tab === 'acct') h += accCard('t', x) +
@@ -275,7 +275,7 @@ function pLease() {
     l.endReason ? [t('end_reason'), tx(l, 'endReason')] : null]));
   if (s) h += card(tf('month_status', { m: fmo(CM) }), kv([[t('status'), bd('ps_' + s) + (hasPending(l) ? ' ' + bd('ps_review') : '')], [t('paid'), money(monthPaid(l), l.cur)], [t('left'), money(leftAmt(l), l.cur)]]));
   if (can('documents')) h += card(t('contract_docs'), docList(x.docs.filter(function (d) { return d.l === l.id; }), 't', x.id), can('documents', 'c') ? btn('add-doc', 'upload', t('upload'), 'ghost sm', x.id, { ow: 't', l: l.id }) : '');
-  if (can('payments')) h += card(t('n_payments'), payList(D.pays.filter(function (p) { return p.l === l.id; }).slice().reverse()));
+  if (can('payments')) h += card(t('n_payments'), payList(group(D.pays, 'l', l.id).slice().reverse()) + older('l', l.id));
   if (can('ratings')) { var r = ratings(x.id).filter(function (z) { return z.l === l.id; })[0]; h += card(t('rating') + ' <small class="muted">· ' + t('internal_only') + '</small>', r ? srow('<span class="score sm ' + grade(avgScore(r)) + '"><b>' + avgScore(r).toFixed(1) + '</b></span>', t(grade(avgScore(r))), tf('rated_by', { n: whoName(r.by), d: fd(r.at) }), '') : empty(t('rating_none'))); }
   return h;
 }
@@ -355,7 +355,7 @@ function pPayments() {
     return h + results(function () {
       var f = F('payments'), ls = monthLeases(f.b ? [f.b] : scopeIds()).filter(function (l) { var s = rentStatus(l), x = TN(l.t), u = U(l.u), b = B(l.b); if (f.st === 'due' ? !(s === 'due' || s === 'part') : f.st && s !== f.st) return false; return matchQ(f.q, [x.en, x.ar, x.phone, u.label, b.en, b.ar]); });
       var ord = { late: 0, part: 1, due: 2, paid: 3 }; ls.sort(function (a, b) { return ord[rentStatus(a)] - ord[rentStatus(b)]; });
-      return ls.length ? count(ls.length) + '<div class="list">' + ls.map(payMonthRow).join('') + '</div>' : empty(t('no_results'), 'wallet');
+      return ls.length ? count(ls.length) + '<div class="list">' + many(ls, payMonthRow) + '</div>' : empty(t('no_results'), 'wallet');
     });
   }
   if (tab === 'review') {
@@ -377,19 +377,19 @@ function pPayments() {
       var x = TN(p.t), u = U(L(p.l).u), b = B(p.b); return matchQ(f.q, [x.en, x.ar, u.label, b.en, b.ar, x.phone]);
     }).sort(function (a, b) { return a.date < b.date ? 1 : -1; });
     var tot = ps.reduce(function (s, p) { return s + (p.status === 'confirmed' ? toUSD(p.amt, p.cur, p.rt) : 0); }, 0);
-    return ps.length ? '<p class="count">' + tf('n_results', { n: ps.length }) + ' · ' + t('total') + ' ' + fmtU(tot) + '</p>' + card('', payList(ps.slice(0, 150))) + (ps.length > 150 ? '<p class="muted center">' + tf('first_n', { n: 150 }) + '</p>' : '') : empty(t('no_results'), 'receipt');
+    return ps.length ? '<p class="count">' + tf('n_results', { n: ps.length }) + ' · ' + t('total') + ' ' + fmtU(tot) + '</p>' + card('', payList(ps.slice(0, 150))) + (ps.length > 150 ? '<p class="muted center">' + tf('first_n', { n: 150 }) + '</p>' : '') + (f.m ? '' : older('all', f.b)) : empty(t('no_results'), 'receipt') + (f.m ? '' : older('all', f.b));
   });
 }
 
 /* ---------- Maintenance ---------- */
 function maintList(ms) {
   if (!ms.length) return empty(t('no_maint'), 'wrench');
-  return '<div class="list">' + ms.slice().sort(function (a, b) { return a.at < b.at ? 1 : -1; }).map(function (m) {
+  return '<div class="list">' + many(ms.slice().sort(function (a, b) { return a.at < b.at ? 1 : -1; }), function (m) {
     var u = m.u && U(m.u);
     return row({ act: 'maint', id: m.id }, '<span class="si ' + (m.status === 'awaiting' ? 'gold' : m.status === 'done' ? 'ok' : m.status === 'new' ? 'info' : '') + '">' + icon('wrench') + '</span>', nm(m),
       nm(B(m.b)) + ' · ' + (u ? esc(u.label) : tx(m, 'loc')) + ' · ' + fd(m.at) + (m.src === 'tenant' ? ' · ' + t('from_tenant') : '') + (m.imgs.length ? ' · ' + m.imgs.length + ' ' + t('photos_n') : ''),
       bd('m_' + m.status) + (m.amt ? '<small class="amt">' + money(m.amt, m.cur) + '</small>' : ''));
-  }).join('') + '</div>';
+  }) + '</div>';
 }
 function pMaint() {
   var own = role() === 'owner'; if (!own && !can('maintenance')) return deny();
@@ -411,12 +411,12 @@ function pReports() {
   if (f.b && !bl.length) { f.b = ''; bl = visBuildings(); }
   var rows = bl.map(function (b) {
     var e = 0, c = 0, mc = 0;
-    ms.forEach(function (mo) { D.leases.forEach(function (l) { if (l.b === b.id && activeIn(l, mo)) e += toUSD(l.rent, l.cur); }); D.pays.forEach(function (p) { if (p.b === b.id && p.month === mo && p.status === 'confirmed') c += toUSD(p.amt, p.cur, p.rt); }); });
+    ms.forEach(function (mo) { group(D.leases, 'b', b.id).forEach(function (l) { if (activeIn(l, mo)) e += toUSD(l.rent, l.cur); }); group(D.pays, 'b', b.id).forEach(function (p) { if (p.month === mo && p.status === 'confirmed') c += toUSD(p.amt, p.cur, p.rt); }); });
     D.maint.forEach(function (w) { if (w.b === b.id && (w.status === 'done' || w.status === 'progress') && ms.indexOf((w.ok || w.at).slice(0, 7)) >= 0) mc += toUSD(w.amt, w.cur); });
     return { b: b, e: e, c: c, mc: mc, net: c - mc };
   });
   var T0 = rows.reduce(function (s, r) { s.e += r.e; s.c += r.c; s.mc += r.mc; s.net += r.net; return s; }, { e: 0, c: 0, mc: 0, net: 0 }), pct = T0.e ? Math.round(T0.c / T0.e * 100) : 0;
-  var series = P === 'm' ? rows.map(function (r) { return [nm(r.b), r.c, r.e]; }) : ms.map(function (mo) { var c = 0, e = 0; bl.forEach(function (b) { D.pays.forEach(function (p) { if (p.b === b.id && p.month === mo && p.status === 'confirmed') c += toUSD(p.amt, p.cur, p.rt); }); D.leases.forEach(function (l) { if (l.b === b.id && activeIn(l, mo)) e += toUSD(l.rent, l.cur); }); }); return [MON[S.lang][+mo.slice(5, 7) - 1], c, e]; });
+  var series = P === 'm' ? rows.map(function (r) { return [nm(r.b), r.c, r.e]; }) : ms.map(function (mo) { var c = 0, e = 0; bl.forEach(function (b) { group(D.pays, 'b', b.id).forEach(function (p) { if (p.month === mo && p.status === 'confirmed') c += toUSD(p.amt, p.cur, p.rt); }); group(D.leases, 'b', b.id).forEach(function (l) { if (activeIn(l, mo)) e += toUSD(l.rent, l.cur); }); }); return [MON[S.lang][+mo.slice(5, 7) - 1], c, e]; });
   var mx = Math.max.apply(null, series.map(function (s) { return s[2]; }).concat([1]));
   var label = P === 'm' ? fmo(CM) : fmo(ms[0]) + ' – ' + fmo(ms[ms.length - 1]);
   var h = ph(t('n_reports'), label, btn('pdf', 'file', t('export_pdf'), 'ghost'));
@@ -435,11 +435,14 @@ function pListings() {
   var tab = S.tab.listings || 'manage', h = ph(t('n_listings'), tf('list_sub', { n: D.listings.filter(function (x) { return x.st === 'av'; }).length }), can('listings', 'c') ? btn('add-listing', 'plus', t('add_listing'), 'pri') : '');
   h += seg('listings', [['manage', t('manage')], ['preview', t('public_view')]], tab);
   if (tab === 'preview') return h + rentalsBody();
+  h += tbar('listings', t('search_bldg'), ptBar('listings', F('listings')));
+  return h + results(function () {
   var ed = can('listings', 'e'), f = F('listings'), ls = D.listings.filter(function (x) { return ptFit(x.ty === 'villa' ? 'house' : x.ty, f) && matchQ(f.q, [ltitle(x), x.te, x.ta, 'TH-' + x.id, x.b && B(x.b) && B(x.b).en, x.b && B(x.b) && B(x.b).ar, x.u && U(x.u) && U(x.u).label]); });
-  return h + tbar('listings', t('search_bldg'), ptBar('listings', f)) + (ls.length ? '' : empty(t('no_results'))) + '<div class="list">' + ls.map(function (x) {
+  return (ls.length ? '' : empty(t('no_results'))) + '<div class="list">' + many(ls, function (x) {
     return '<div class="row static lrow"><span class="si">' + icon(x.b ? 'bldg' : 'tag') + '</span><span class="rm"><span class="rt">' + esc(ltitle(x)) + '</span><span class="rs">TH-' + x.id + ' · ' + lloc(x) + ' · ' + money(x.pr, x.c) + (x.b ? ' · ' + t('managed') : '') + '</span></span><span class="rr">' +
       (ed ? '<select data-ls="' + x.id + '" aria-label="' + t('status') + '"><option value="av"' + (x.st === 'av' ? ' selected' : '') + '>' + t('st_av') + '</option><option value="rd"' + (x.st === 'rd' ? ' selected' : '') + '>' + t('st_rd') + '</option></select>' + clrW('<input type="text" inputmode="numeric" data-num dir="ltr" min="0" max="50" data-lo="' + x.id + '" value="' + x.of + '" aria-label="' + t('offp') + '" title="' + t('offp') + '">') + ib('del-listing', 'trash', t('del'), { id: x.id }) : bd('st_' + x.st)) + '</span></div>';
-  }).join('') + '</div>';
+  }) + '</div>';
+  });
 }
 
 /* ---------- Inbox: messages, reports, privacy requests, notifications ---------- */
