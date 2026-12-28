@@ -230,6 +230,7 @@
   function gvIdx(city, dist) {
     var g = GV.findIndex(function (x) { return x[0] === city || x[1] === city; }); if (g < 0) g = 0;
     var d = GV[g][2].findIndex(function (x) { return x[0] === dist || x[1] === dist; });
+    if (d < 0 && dist) d = GV[g][2].push([dist, dist, '', 1]) - 1; // an area that was removed is shown by its name, not as another one
     return [g, d < 0 ? 0 : d];
   }
   var COND = { excellent: 95, good: 80, fair: 60, needs_work: 40 };
@@ -245,10 +246,10 @@
     var lim = !!(me.vis && me.vis.limited), seen = function (tbl) { return lim ? rpcAll('seen_' + tbl) : q(tbl); };
     var R = await Promise.all([q('organizations'), q('exchange_rates', 'iqd_per_usd,effective_at'), q('owners'), seen('buildings'), seen('units'), seen('tenants'), seen('leases'), seen('payments'),
       q('maintenance_requests'), q('documents', 'id,kind,tenant_id,owner_id,building_id,unit_id,lease_id,payment_id,maintenance_id,path,file_name,mime_type,status,version,uploaded_by,created_at,album_month'),
-      q('notifications'), q('employees'), q('employee_permissions'), q('profiles'), q('consent_records'), q('evaluation_criteria'), q('tasks'), q('internal_notes'), q('user_requests'), q('messages'), q('owner_internal')]);
+      q('notifications'), q('employees'), q('employee_permissions'), q('profiles'), q('consent_records'), q('evaluation_criteria'), q('tasks'), q('internal_notes'), q('user_requests'), q('messages'), q('owner_internal'), q('areas')]);
     var org = R[0][0] || {}, rates = R[1], owners = R[2], blds = R[3], units = R[4], tens = R[5], leases = R[6], pays = R[7], maint = R[8], docs = R[9], nts = R[10],
       emps = R[11], perms = R[12], profs = R[13], cons = R[14], crit = R[15], tasks = R[16], notes = R[17], reqs = R[18], msgs = R[19], oint = R[20] || [];
-    blank(); LV.me = me;
+    blank(); LV.me = me; areaSync((R[21] || []).sort(function (a, b) { return a.created_at < b.created_at ? -1 : 1; }));
     LV.apprN = me.kind === 'admin' ? ((await rpc('list_expense_approvals', { p_status: 'pending' })) || []).length : 0;
     D.orgName = org.name || ''; D.acct = org.payment_account || ''; D.org = org; D.phone = org.support_phone || ''; D.supportEmail = org.support_email || '';
     rates.sort(function (a, b) { return a.effective_at < b.effective_at ? 1 : -1; }); if (rates[0]) D.rate = +rates[0].iqd_per_usd;
@@ -433,7 +434,7 @@
     A[name] = function (d) { SH = null; var r = orig(d); if (SH) { SH.onOk = null; SH.idem = uuid(); var s = SH; SH.liveOk = function () { return job(d, s); }; } return r; };
   }
   var sheetOk0 = A['sheet-ok'];
-  A['sheet-ok'] = function () { if (SH && SH.liveOk) { run(SH.liveOk, true); return 'keep'; } return sheetOk0(); };
+  A['sheet-ok'] = function () { if (areaPending()) return 'keep'; if (SH && SH.liveOk) { run(SH.liveOk, true); return 'keep'; } return sheetOk0(); };
   function notLive() { toast(lt('not_live'), 'info'); return 'keep'; }
 
   /* ---------- Sign in, password, sign out ---------- */
@@ -504,7 +505,7 @@
     busy(true);
     (async function () {
       try {
-        var rows = await rpc('rental_offers'); blank(); await loadContact();
+        var rows = await rpc('rental_offers'), ars = await rpc('offer_areas'); blank(); areaSync(ars); await loadContact();
         (rows || []).forEach(function (r0) {
           var b = B(r0.building_id);
           if (!b) { var gd = gvIdx(r0.city, r0.district); b = { id: r0.building_id, en: r0.building_name, ar: r0.building_name_ar || r0.building_name, g: gd[0], d: gd[1], addrEn: '', addrAr: '', ownerId: null, floors: 1, per: 1, cond: 80, condEn: '', condAr: '', created: '', am: r0.amenities || [], photos: [], docs: [] }; D.buildings.push(b); }
@@ -569,6 +570,15 @@
   });
 
   /* ---------- Buildings and units ---------- */
+  areaStore = function (x, done) {
+    if (LV.busy) return; busy(true);
+    rpc('add_area', { p_city: GV[x.g][0], p_name_ar: x.ar, p_name: x.en }).then(function (r) { busy(false); done(areaPut(x.g, r)); }).catch(function (e) { busy(false); formErr(errMsg(e)); });
+  };
+  viaSheet('area-add', async function () {
+    var x = areaRead(), i; if (x.err) return { err: x.err }; i = areaFind(x.g, [x.ar, x.en]); if (i >= 0) return { err: tf('ar_dup', { n: areaRaw(GV[x.g][2][i]) }) };
+    var r = await rpc('add_area', { p_city: GV[x.g][0], p_name_ar: x.ar, p_name: x.en }); return { ok: tf('ar_ok', { n: ar() ? r.name_ar : r.name }) };
+  });
+  areaDrop = function (g, d) { setTimeout(function () { run(async function () { try { await rpc('remove_area', { p_id: GV[g][2][d][2] }); } catch (e) { if (e.code === '23503') return { err: t('ar_busy') }; throw e; } return { ok: t('saved') }; }); }, 0); };
   function bldgRow() {
     var loc = v('bl').split('|'), G = GV[+loc[0]] || GV[0], dist = G[2][+loc[1]] || G[2][0];
     return { name: v('bn'), name_ar: v('ba') || v('bn'), city: G[0], district: dist[0], address: v('bae') || v('baa') || '', address_ar: v('baa') || null, owner_id: v('bo') || null, amenities: amenVal(), property_type: ptRead().ty || null };
@@ -580,7 +590,7 @@
     var us = []; for (var i = 1; i <= f; i++) for (var k = 0; k < p; k++) us.push({ label: i + String.fromCharCode(65 + k), floor: i, bedrooms: isCom(b.property_type) ? 0 : 2, bathrooms: 1, area_m2: 100 });
     var id = await rpc('create_building_with_units', { p_building: b, p_units: us });
     if (addrAr) await upd('buildings', id, { address_ar: addrAr });
-    if (v('blist')) { var rr = await sb.from('units').update({ listed: true }).eq('building_id', id); if (rr.error) throw rr.error; }
+    { var rr = await sb.from('units').update({ listed: !!v('blist') }).eq('building_id', id); if (rr.error) throw rr.error; } // the server lists new units by default, so an unticked box has to be written too
     return { ok: tf('bldg_added', { n: f * p }), after: function () { go('building', id); } };
   });
   viaSheet('edit-building', async function (d) {
@@ -900,8 +910,10 @@
   A['add-listing'] = function () {
     if (!guard('listings', 'c')) return 'keep'; var us = vacantUnits();
     if (!us.length) { toast(lt('no_vacant'), 'info'); return 'keep'; }
-    sheet({ title: t('add_listing'), body: '<p class="muted sm">' + lt('list_p') + '</p>' + fsel('lun', lt('pick_unit') + ' *', us.map(function (u) { return [u.id, unitName(u) + ' · ' + money(u.rent, u.cur)]; }), us[0].id), onOk: function () { return 'x'; } });
-    SH.onOk = null; SH.liveOk = async function () { await rpc('set_unit_listed', { p_unit: v('lun'), p_listed: true }); return { ok: t('saved') }; };
+    var uopt = function (a) { var o = us.filter(function (u) { var b = B(u.b); return !a || b.g + '|' + b.d === a; }).map(function (u) { return [u.id, unitName(u) + ' · ' + money(u.rent, u.cur)]; }); return o.length ? o : [['', t('ar_nounit')]]; };
+    sheet({ title: t('add_listing'), body: '<p class="muted sm">' + lt('list_p') + '</p>' + fsel('lar', t('location'), [['', t('all_dist')]].concat(locOpts()), '') + fsel('lun', lt('pick_unit') + ' *', uopt(''), us[0].id), onOk: function () { return 'x'; } });
+    SH.onOk = null; document.getElementById('f_lar').onchange = function () { var o = document.createElement('div'), s = document.getElementById('f_lun'); o.innerHTML = fsel('tmp', '', uopt(v('lar')), ''); s.innerHTML = o.querySelector('select').innerHTML; formErr(''); S._err = false; }; // the area narrows the units
+    SH.liveOk = async function () { if (!v('lun')) return { err: t('ar_nounit') }; await rpc('set_unit_listed', { p_unit: v('lun'), p_listed: true }); return { ok: t('saved') }; };
     return 'keep';
   };
   A['del-listing'] = function (d) {

@@ -517,6 +517,7 @@ function pSettings() {
   var h = ph(t('n_settings'), t('settings_sub'));
   h += card(t('rate_t'), '<div class="g2 end">' + fm('rate', t('rate_l'), D.rate) + '<button class="btn pri" data-act="save-rate">' + t('save') + '</button></div>');
   h += card(t('paysetup'), fi('acct', t('acct'), D.acct) + '<div class="qrrow"><div class="qr">' + (D.qr ? '<img src="' + D.qr + '" alt="QR">' : 'QR') + '</div>' + ffile('qr', t('qrup'), 'image/*') + '</div><div class="acts"><button class="btn pri" data-act="save-acct">' + t('save') + '</button></div>');
+  h += areaCard();
   h += critCard();
   h += card(t('legal'), '<div class="list flat">' + [['priv', 'priv'], ['terms', 'terms'], ['del', 'del_page']].map(function (k) { return row({ act: 'legal', k: k[0] }, '<span class="si">' + icon('shield') + '</span>', t(k[1]), k[0] === 'del' ? t('del_page_s') : t('in_app_page'), ''); }).join('') + '</div>' + kv([[t('support'), ltr(D.phone) + ' <small class="muted">' + t('demoph') + '</small>']]));
   h += card(t('activity'), D.log.length ? '<div class="list flat">' + D.log.slice(0, 40).map(function (x) { return srow('<span class="si">' + icon('clock') + '</span>', fill(t('log_' + x.k), escAll(ar() && x.o.na ? Object.assign({}, x.o, { n: x.o.na }) : x.o)), whoName(x.who) + ' · ' + x.at, ''); }).join('') + '</div>' : empty(t('no_activity'), 'clock'));

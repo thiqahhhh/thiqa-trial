@@ -203,7 +203,7 @@ function sheet(o) {
     '<div class="sh_h"><h2 id="sh_t">' + o.title + '</h2>' + ib('sheet-x', 'x', t('close')) + '</div><div class="sh_b">' + o.body + '<p class="err" id="sh_err" role="alert"></p></div>' +
     (o.onOk ? '<div class="sh_f"><button class="btn ghost" data-act="sheet-x">' + t('cancel') + '</button><button class="btn ' + (o.tone || 'pri') + '" data-act="sheet-ok">' + (o.ok || t('save')) + '</button></div>' : '') + '</div>';
   stackTables(el); el.hidden = false; document.body.classList.add('lock'); clearTimeout(toastT); document.getElementById('toast').className = '';
-  setTimeout(function () { if (!SH || el.hidden) return; var f = el.querySelector(o.focus || '.sh_b input:not([type=checkbox]):not([type=file]):not([type=radio]),.sh_b select,.sh_b textarea'); var pn = el.querySelector('.panel'); if (f) f.focus(); else if (pn) pn.focus(); }, 40);
+  setTimeout(function () { if (!SH || el.hidden || (el.contains(document.activeElement) && /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName))) return; /* already in a field: the cursor stays there */ var f = el.querySelector(o.focus || '.sh_b input:not([type=checkbox]):not([type=file]):not([type=radio]),.sh_b select,.sh_b textarea'); var pn = el.querySelector('.panel'); if (f) f.focus(); else if (pn) pn.focus(); }, 40);
 }
 function closeSheet() { var el = document.getElementById('sheet'); el.hidden = true; el.innerHTML = ''; SH = null; document.body.classList.remove('lock'); }
 function formErr(m) { S._err = true; var e = document.getElementById(SH ? 'sh_err' : 'pg_err'); if (e) { e.textContent = m; e.scrollIntoView({ block: 'nearest' }); } }

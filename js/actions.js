@@ -12,7 +12,7 @@ function vacantOpts(sel) {
   return o;
 }
 function bOpts() { return visBuildings().map(function (b) { return [b.id, nm(b)]; }); }
-function locOpts() { var o = []; GV.forEach(function (g, gi) { o.push(['__g', ar() ? g[1] : g[0]]); g[2].forEach(function (d, di) { o.push([gi + '|' + di, ar() ? d[1] : d[0]]); }); o.push(['__ge']); }); return o; }
+function locOpts(cur) { var o = []; GV.forEach(function (g, gi) { o.push(['__g', ar() ? g[1] : g[0]]); g[2].forEach(function (d, di) { if (!d[3] || gi + '|' + di === cur) o.push([gi + '|' + di, areaNm(d)]); }); o.push(['__ge']); }); return o; }
 function ownerOpts() { return [['', t('no_owner')]].concat(D.owners.filter(function (o) { return !o.deleted && o.status !== 'disabled'; }).map(function (o) { return [o.id, nm(o)]; })); }
 function amenBoxes(sel) { return '<div class="cks">' + AM.map(function (a) { return fck('am_' + a, t('am_' + a), sel && sel.indexOf(a) >= 0); }).join('') + '</div>'; }
 function amenVal() { return AM.filter(function (a) { return v('am_' + a); }); }
@@ -95,7 +95,7 @@ function setCons(x, k, on) {
 A.quick = function () { sheet({ title: t('new'), body: '<div class="list flat">' + quickAdds().map(function (q) { return row({ act: q[0], via: 'q' }, '<span class="si">' + icon(q[1]) + '</span>', t(q[2]), '', ''); }).join('') + '</div>' }); return 'keep'; };
 A.more = function () { sheet({ title: t('more'), body: '<div class="list flat mgrid">' + navItems().slice(4).map(function (x) { return row({ act: 'nav', p: x[0] }, '<span class="si">' + icon(x[1]) + '</span>', t(x[2]), '', badgeFor(x[0])); }).join('') + row({ act: 'nav', p: 'account' }, '<span class="si">' + icon('user') + '</span>', t('n_account'), '', '') + '</div>' }); return 'keep'; };
 A['sheet-x'] = function () { closeSheet(); return 'keep'; };
-A['sheet-ok'] = function () { var e = SH && SH.onOk && SH.onOk(); if (typeof e === 'string') { formErr(e); return 'keep'; } closeSheet(); };
+A['sheet-ok'] = function () { if (areaPending()) return 'keep'; var e = SH && SH.onOk && SH.onOk(); if (typeof e === 'string') { formErr(e); return 'keep'; } closeSheet(); };
 A['rm-file'] = function (d) { var st = SH ? SH.files : PF; (st[d.k] || []).splice(+d.i, 1); refreshFiles(); return 'keep'; };
 A.img = function (d) { var p = d.src.split('|'), src = null; D.buildings.forEach(function (b) { b.photos.forEach(function (g) { if (g.id === p[0]) g.imgs.forEach(function (x) { if (x.n === p[1]) src = x.src; }); }); }); if (src) sheet({ title: esc(p[1]), body: '<img class="full" src="' + src + '" alt="">', wide: 1 }); return 'keep'; };
 A.pdf = function () { toast(t('pdf_soon'), 'info'); return 'keep'; };
@@ -318,7 +318,7 @@ A['replace-doc'] = function (d) {
 
 /* ---------- Buildings and units ---------- */
 function bldgForm(b) {
-  b = b || {}; return g2(fi('bn', t('bname') + ' (EN) *', b.en) + fi('ba', t('bname') + ' (عربي)', b.ar, 'text', ' dir="rtl" lang="ar"')) + ptFields(b.id ? b.ty : 'apt', b.id ? t('pt_mixed') : '') + fsel('bl', t('location') + ' *', locOpts(), b.id ? b.g + '|' + b.d : '0|0') + g2(fi('bae', t('address') + ' (EN)', b.addrEn) + fi('baa', t('address') + ' (عربي)', b.addrAr, 'text', ' dir="rtl" lang="ar"')) +
+  b = b || {}; return g2(fi('bn', t('bname') + ' (EN) *', b.en) + fi('ba', t('bname') + ' (عربي)', b.ar, 'text', ' dir="rtl" lang="ar"')) + ptFields(b.id ? b.ty : 'apt', b.id ? t('pt_mixed') : '') + areaField('bl', b.id ? b.g + '|' + b.d : '0|0') + g2(fi('bae', t('address') + ' (EN)', b.addrEn) + fi('baa', t('address') + ' (عربي)', b.addrAr, 'text', ' dir="rtl" lang="ar"')) +
     fsel('bo', t('owner'), ownerOpts(), b.ownerId || '') + (b.id ? '' : g2(fi('bf', t('floors') + ' *', 3, 'number', ' min="1" max="40"') + fi('bp', t('per_floor') + ' *', 2, 'number', ' min="1" max="12"')) + g2(fm('br', t('def_rent') + ' *', 500) + curSel('bc', 'USD')) + fck('blist', t('list_vacant'), true)) +
     '<h3 class="sh3">' + t('amenities') + '</h3>' + amenBoxes(b.am);
 }
@@ -427,7 +427,7 @@ A['task-done'] = function (d) { var k = find(D.tasks, d.id); if (!(role() === 'a
 /* ---------- Listings ---------- */
 A['add-listing'] = function () {
   if (!guard('listings', 'c')) return 'keep';
-  sheet({ title: t('add_listing'), wide: 1, body: g2(fi('lte', t('l_title') + ' (EN)') + fi('lta', t('l_title') + ' (عربي)', '', 'text', ' dir="rtl" lang="ar"')) + fsel('lloc', t('location') + ' *', locOpts(), '0|0') + g2(fsel('lty', t('type'), TY.map(function (k) { return [k, t('ty_' + k)]; }), 'apt') + fsel('ltm', t('lease_term'), [1, 6, 12, 24].map(function (n) { return [n, t('tm' + n)]; }), 12)) +
+  sheet({ title: t('add_listing'), wide: 1, body: g2(fi('lte', t('l_title') + ' (EN)') + fi('lta', t('l_title') + ' (عربي)', '', 'text', ' dir="rtl" lang="ar"')) + areaField('lloc', '0|0') + g2(fsel('lty', t('type'), TY.map(function (k) { return [k, t('ty_' + k)]; }), 'apt') + fsel('ltm', t('lease_term'), [1, 6, 12, 24].map(function (n) { return [n, t('tm' + n)]; }), 12)) +
     g2(fm('lpr', t('price') + ' *', '') + curSel('lc2', 'USD')) + g2(fi('lof', t('offp'), 0, 'number', ' min="0" max="50"') + fi('lbd', t('beds'), 2, 'number', ' min="0"')) + g2(fi('lba', t('baths'), 1, 'number', ' min="0"') + fi('lar', t('area') + ' m²', '', 'number', ' min="0"')) + g2(fi('lfl', t('floor'), '', 'number', ' min="0"') + fi('lph2', t('l_phone'), D.phone, 'tel', ' dir="ltr"')) +
     fck('lfu', t('furn')) + '<h3 class="sh3">' + t('amenities') + '</h3>' + amenBoxes([]) + fta('lds', t('l_desc'), '') + ffile('limg', t('photos_opt'), 'image/*', true), onOk: function () {
       var p = num('lpr'), loc = v('lloc').split('|'), ds = v('lds') + ' ' + v('lte') + ' ' + v('lta'); if (p <= 0) return t('bad_amount'); if (foul(ds)) return t('bad_words'); if (!okPhone(v('lph2'))) return t('bad_phone');
