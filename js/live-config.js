@@ -1,0 +1,1 @@
+window.THIQA_LIVE = {"url": "https://pzvbvibqanuiqewovnzx.supabase.co", "anonKey": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB6dmJ2aWJxYW51aXFld292bnp4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgxNzAyMjksImV4cCI6MjExMzc0NjIyOX0.K7S6wsFHZJzf4SpykkpVjOSa6RXratWLn4OP4fBeIG8"};
