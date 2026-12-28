@@ -284,7 +284,15 @@
   var MST = { new: 'new', awaiting_owner: 'awaiting', approved: 'progress', in_progress: 'progress', done: 'done', rejected: 'rejected', cancelled: 'rejected' };
   function permObj(s) { var o = {}; (s || '').split('').forEach(function (a) { o[a] = 1; }); return o; }
 
-  async function load() {
+  /* One load at a time. Two together (the sign-in pressed twice on a slow line) each added their rows, and every name and amount was there twice. */
+  var loading = null, nextLoad = null;
+  function load() {
+    var go = function () { return loading = loadNow().finally(function () { loading = null; }); };
+    if (!loading) return go();
+    return nextLoad = nextLoad || loading.catch(function () {}).then(function () { nextLoad = null; return go(); });
+  }
+  LV.load = load;
+  async function loadNow() {
     var me = await rpc('whoami'); if (!me) throw { code: 'no_profile', message: lt('no_profile') };
     LV.me = me; TODAY = me.today; CM = TODAY.slice(0, 7);
     var can = function (m) { return me.kind === 'admin' || (me.permissions && me.permissions[m] && me.permissions[m].indexOf('v') >= 0); };
@@ -522,6 +530,7 @@
 
   /* ---------- Sign in, password, sign out ---------- */
   A.signin = function () {
+    if (LV.busy) { S._err = true; return; }   // the first press is still being answered
     var id = v('le'), el = document.getElementById('f_lc'), pw = el ? el.value : '';
     if (!id || !pw) return formErr(t('need_login'));
     S._err = true;
@@ -1146,9 +1155,8 @@
       '<h2>' + (ar() ? 'لا يوجد اتصال' : 'No connection') + '</h2><p class="muted">' + (ar() ? 'تعذّر الوصول إلى الخادم. بياناتك محفوظة؛ تحقق من الإنترنت ثم أعد المحاولة.' : 'The server cannot be reached. You are still signed in; check the internet and try again.') + '</p>' +
       '<div class="acts" style="justify-content:center"><button class="btn pri" data-act="retry-start">' + (ar() ? 'إعادة المحاولة' : 'Try again') + '</button></div></div></main></div></div>';
   }
-  A['retry-start'] = function () { LV.offline = false; start(); return 'keep'; };
-  function start() {
-    S.user = null; S.view = { p: 'login' };
+  A['retry-start'] = function () { LV.offline = false; S.user = null; S.view = { p: 'login' }; start(); return 'keep'; };
+  function start() {   // the page asked for by the address (#privacy) stays
     sb.auth.getSession().then(function (r) {
       if (!r.data.session) { render(); return; }
       busy(true); afterLogin().catch(function (e) {
@@ -1157,5 +1165,7 @@
       }).finally(function () { busy(false); });
     });
   }
-  start();
+  /* Only when every file of the app is here: an answer that came back before the last of them was shown as "no connection" */
+  S.user = null; S.view = { p: 'login' };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
