@@ -107,7 +107,7 @@
     if (!all && !m.b && F.blist().length) m.b = F.blist()[0].id;
     var bo = (all ? [['', t('fn_all_b')]] : []).concat(F.blist().map(function (b) { return [b.id, nm(b)]; })), jn = m.n || 100;
     var h = '<p class="bk2">' + btn('seg', 'clock', t('fu_q'), 'ghost sm', '', { k: 'fin', v: 'act' }) + '</p>' + F.rangeBar() + '<div class="tb fin-rq"><label class="sch">' + icon('search') + '<input type="search" data-movq value="' + esc(m.q) + '" placeholder="' + esc(t('sv_find')) + '" aria-label="' + esc(t('sv_find')) + '">' + clrB() + '</label>' +
-      (bo.length > 1 ? '<label class="fl inline"><span>' + t('fn_building') + '</span><select data-mov="b">' + bo.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === m.b ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' : '') + '</div>' +
+      (bo.length > 1 ? '<label class="fl inline"><span>' + t('fn_building') + '</span><span class="pk"><select data-mov="b">' + bo.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === m.b ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></span></label>' : '') + '</div>' +
       '<div class="chips mvk">' + [['all', 'sv_all'], ['in', 'sv_fin'], ['out', 'sv_fout'], ['move', 'sv_fmove']].map(function (c) { return '<button class="chip' + (m.k === c[0] ? ' on' : '') + '" aria-pressed="' + (m.k === c[0]) + '"' + attr({ act: 'mov-k', v: c[0] }) + '>' + t(c[1]) + '</button>'; }).join('') + '</div>';
     var x = cached('mv|' + [f.from, f.to, m.b, m.k, m.q, jn].join('|'), function () { return F.jpages({ p_from: f.from + '-01', p_to: F.ymLast(f.to), p_building: m.b || null, p_q: m.q || null, p_money: m.k }, jn); });
     if (!x || x.e) return h + card('', wait(x));

@@ -528,3 +528,17 @@ select:not(.chip){appearance:none;padding-inline-end:32px!important;background-i
 .who.on{background:var(--navy);border-color:var(--navy);color:#fff}.who.on .ic{color:#e4c47c}@media(hover:hover){.who:not(.on):hover{border-color:var(--gold)}}
 /* Adding an area from the form */
 .ar-new{margin:-4px 0 14px}.ar-box{margin-top:10px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--soft)}.ar-box[hidden]{display:none}
+/* A list of names opens as a search (js/pick.js). The field itself is still the ordinary list box; only presses on it go to the wrapper. */
+.pk{display:block;min-width:0;position:relative;border-radius:12px;cursor:pointer;-webkit-tap-highlight-color:transparent}.fl>.pk{font-size:inherit;font-weight:inherit;color:inherit}.pk>select{pointer-events:none}.pk:focus{outline:0}.pk:focus-visible{box-shadow:0 0 0 3px var(--gold-s)}
+.pkc{display:inline-block;max-width:100%}@media(max-width:600px){.pkc{flex:1 1 140px}.pkc>select{width:100%}}
+.lrow .pk{display:inline-block}
+#pick{position:fixed;inset:0;z-index:70;display:flex;align-items:flex-end;justify-content:center}#pick[hidden]{display:none}
+.pkp{position:relative;width:100%;max-width:560px;height:calc(100% - 28px);display:flex;flex-direction:column;background:var(--card);border-radius:20px 20px 0 0;overflow:hidden}
+.pkh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px 6px}.pkh h2{font-size:17px;margin:0;min-width:0;overflow-wrap:anywhere}
+.pks{position:relative;margin:4px 18px 0}.pks>.ic{position:absolute;top:13px;inset-inline-start:13px;width:20px;height:20px;color:var(--mute);z-index:1;pointer-events:none}#pick .pks input{padding-inline-start:42px!important}
+.pkn{min-height:18px;margin:6px 20px 4px;font-size:12.5px;line-height:18px;color:var(--mute)}
+#pkl{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:0 10px calc(14px + env(safe-area-inset-bottom,0px));-webkit-overflow-scrolling:touch}
+.pko{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:10px 12px;border-radius:12px;cursor:pointer;overflow-wrap:anywhere}.pko span{min-width:0}.pko .ic{flex:none;width:20px;height:20px;color:var(--gold-t)}
+.pko.at{background:var(--soft)}.pko.on{font-weight:700}.pko.off{color:var(--mute);cursor:default}.pko:active{background:var(--gold-s)}
+.pkg{padding:12px 12px 4px;font-size:12.5px;font-weight:700;color:var(--mute)}.pkx{padding:28px 12px;text-align:center;color:var(--mute)}
+@media(min-width:700px){#pick{align-items:center}.pkp{height:min(620px,82%);border-radius:20px}}

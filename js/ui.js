@@ -3,7 +3,7 @@ var S = { lang: 'en', cur: 'USD', user: null, view: { p: 'login' }, stack: [], f
 var SH = null, PF = {}, CUR = { results: null }, MISSING = {};
 /* Pages that belong to one kind of account. Staff pages check permissions themselves. */
 var ROLEP = { thome: ['tenant'], tpay: ['tenant'], thist: ['tenant'], tlease: ['tenant'], thelp: ['tenant'], omsg: ['owner'], profile: ['owner'],
-  employees: ['admin', 'staff'], employee: ['admin', 'staff'], tenants: ['admin', 'staff'], tenant: ['admin', 'staff'], lease: ['admin', 'staff'], owners: ['admin', 'staff'], owner: ['admin', 'staff'],
+  payouts: ['owner'], employees: ['admin', 'staff'], employee: ['admin', 'staff'], tenants: ['admin', 'staff'], tenant: ['admin', 'staff'], lease: ['admin', 'staff'], owners: ['admin', 'staff'], owner: ['admin', 'staff'],
   units: ['admin', 'staff'], accounts: ['admin', 'staff'], ratings: ['admin', 'staff'], rating: ['admin', 'staff'], tasks: ['admin', 'staff'], listings: ['admin', 'staff'], inbox: ['admin', 'staff'], settings: ['admin'], search: ['admin', 'staff'],
   dashboard: ['admin', 'staff', 'owner'], buildings: ['admin', 'staff', 'owner'], building: ['admin', 'staff', 'owner'], unit: ['admin', 'staff', 'owner'], payments: ['admin', 'staff', 'owner'], maintenance: ['admin', 'staff', 'owner'], reports: ['admin', 'staff', 'owner'] };
 
@@ -168,7 +168,7 @@ function tbar(k, phd, extra) { return '<div class="tb"><label class="sch">' + ic
 function chips(k, key, opts, cur) { return opts.map(function (o) { return '<button class="chip' + (o[0] === cur ? ' on' : '') + '" aria-pressed="' + (o[0] === cur) + '"' + attr({ act: 'flt', k: k, key: key, v: o[0] }) + '>' + o[1] + '</button>'; }).join(''); }
 function chipT(k, key, on, label) { return '<button class="chip' + (on ? ' on' : '') + '" aria-pressed="' + !!on + '"' + attr({ act: 'fltt', k: k, key: key }) + '>' + label + '</button>'; }
 function selF(k, key, opts, cur, label) { return '<select class="chip sel" data-fsel="' + k + '|' + key + '" aria-label="' + esc(label) + '">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === cur ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'; }
-function bSel(k, cur) { return selF(k, 'b', [['', t('all_buildings')]].concat(visBuildings().map(function (b) { return [b.id, nm(b)]; })), cur, t('building')); }
+function bSel(k, cur) { return pickW(selF(k, 'b', [['', t('all_buildings')]].concat(visBuildings().map(function (b) { return [b.id, nm(b)]; })), cur, t('building')), 1); }
 /* Long lists: the first part, and a button for more. The count above the list is always the full one. */
 var MANY = 150;
 function many(list, f) {
@@ -190,7 +190,7 @@ function fi(id, label, val, type, more) {
   if (type === 'number') { type = 'text'; more = (/inputmode/.test(more || '') ? '' : ' inputmode="decimal"') + ' data-num autocomplete="off" dir="ltr"' + (more || ''); }
   var plain = /^(date|month|time|file)$/.test(type || ''), f = '<input id="f_' + id + '"' + (plain ? '' : ' aria-labelledby="lb_' + id + '"') + ' type="' + (type || 'text') + '" value="' + esc(val == null ? '' : val) + '"' + (more || '') + '>';
   return '<label class="fl"><span id="lb_' + id + '">' + label + '</span>' + (plain ? f : clrW(f)) + '</label>'; }
-function fsel(id, label, opts, val, more) { return '<label class="fl"><span>' + label + '</span><select id="f_' + id + '"' + (more || '') + '>' + opts.map(function (o) { return o[0] === '__g' ? '<optgroup label="' + esc(o[1]) + '">' : o[0] === '__ge' ? '</optgroup>' : '<option value="' + esc(o[0]) + '"' + (String(o[0]) === String(val) ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>'; }
+function fsel(id, label, opts, val, more) { var s = '<select id="f_' + id + '"' + (more || '') + '>' + opts.map(function (o) { return o[0] === '__g' ? '<optgroup label="' + esc(o[1]) + '">' : o[0] === '__ge' ? '</optgroup>' : '<option value="' + esc(o[0]) + '"' + (String(o[0]) === String(val) ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'; return '<label class="fl"><span>' + label + '</span>' + (PK_IDS.test(id) ? pickW(s) : s) + '</label>'; }
 function fta(id, label, val, ph) { return '<label class="fl"><span id="lb_' + id + '">' + label + '</span>' + clrW('<textarea id="f_' + id + '" aria-labelledby="lb_' + id + '" rows="3"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + '>' + esc(val || '') + '</textarea>') + '</label>'; }
 function fck(id, label, on, more) { return '<label class="ck"><input type="checkbox" id="f_' + id + '"' + (on ? ' checked' : '') + (more || '') + '><span>' + label + '</span></label>'; }
 function ffile(key, label, accept, multi) { return '<div class="fl"><span>' + label + '</span><label class="drop">' + icon('upload') + '<span>' + t('choose_files') + '</span><input type="file" data-file="' + key + '" accept="' + (accept || 'image/*,application/pdf') + '"' + (multi ? ' multiple' : '') + '></label><div class="files" id="fl_' + key + '"></div></div>'; }

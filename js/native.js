@@ -5,6 +5,7 @@
   if (!App) return;
   document.documentElement.classList.add('native');
   App.addListener('backButton', function () {
+    if (window.pickOpen && pickOpen()) { pickClose(); return; }
     var sh = document.getElementById('sheet');
     if (sh && !sh.hidden) { closeSheet(); return; }
     if (S.stack && S.stack.length) { back(); render(); return; }

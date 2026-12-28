@@ -100,7 +100,7 @@ lj_attach: ['Add the document', 'إضافة المستند'], lj_attach_h: ['Inv
     if (!ledgerAll() && !jf.b && F.blist().length) jf.b = F.blist()[0].id;
     var bo = (ledgerAll() ? [['', t('fn_all_b')]] : []).concat(F.blist().map(function (b) { return [b.id, nm(b)]; }));
     var ko = [['', t('lj_all_kinds')]].concat(KJ.map(function (k) { return [k, jk(k)]; }));
-    var sel = function (key, opts, label) { return '<label class="fl inline"><span>' + label + '</span><select data-jrn="' + key + '">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === jf[key] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>'; };
+    var sel = function (key, opts, label) { return '<label class="fl inline"><span>' + label + '</span>' + (key === 'b' ? pickW : String)('<select data-jrn="' + key + '">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === jf[key] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>') + '</label>'; };
     var acts = '';
     var h = F.rangeBar() + '<div class="tb fin-rq">' + sel('b', bo, t('fn_building')) + sel('k', ko, t('lj_kind')) +
       '<label class="sch">' + icon('search') + '<input type="search" data-jrnq value="' + esc(jf.q) + '" placeholder="' + esc(t('lj_search')) + '" aria-label="' + esc(t('lj_search')) + '">' + clrB() + '</label></div>';

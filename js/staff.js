@@ -116,7 +116,7 @@ function pBuildings() {
   var acts = (can('buildings') ? btn('nav', 'door', t('all_units'), 'ghost', null, { p: 'units' }) : '') + (can('buildings', 'c') ? btn('add-building', 'plus', t('add_building'), 'pri') : '');
   var govs = []; D.buildings.forEach(function (b) { if (govs.indexOf(b.g) < 0) govs.push(b.g); });
   var h = ph(own ? t('n_mybldg') : t('n_buildings'), tf('bldg_sub', { b: n, u: us }), acts);
-  h += own ? '' : tbar('buildings', t('search_bldg'), selF('buildings', 'g', [['', t('all_govs')]].concat(govs.map(function (g) { return [String(g), ar() ? GV[g][1] : GV[g][0]]; })), f.g, t('governorate')) + ptBar('buildings', f));
+  h += own ? '' : tbar('buildings', t('search_bldg'), pickW(selF('buildings', 'g', [['', t('all_govs')]].concat(govs.map(function (g) { return [String(g), ar() ? GV[g][1] : GV[g][0]]; })), f.g, t('governorate')), 1) + ptBar('buildings', f));
   return h + results(function () {
     var f = F('buildings'), bs = visBuildings().filter(function (b) { var o = O(b.ownerId); return (!f.g || String(b.g) === f.g) && (!f.pt || D.units.some(function (u) { return u.b === b.id && ptFit(uTy(u), f); }) || ptFit(b.ty, f)) && matchQ(f.q, [b.en, b.ar, b.addrEn, b.addrAr, o && o.en, o && o.ar].concat(ptWords(bTys(b)))); });
     return bs.length ? '<div class="bgrid">' + bs.map(buildingCard).join('') + '</div>' : empty(t('no_results'));
@@ -345,9 +345,11 @@ function pPayments() {
   var tabs = [['month', fmo(CM)]], pend = D.pays.filter(function (p) { return p.status === 'pending'; }).length;
   if (!own) tabs.push(['review', t('to_review') + (pend ? ' · ' + pend : '')]);
   tabs.push(['hist', own ? t('receipts') : t('history')]);
+  var po = window.LIVE && LIVE.payTab && LIVE.payTab(); if (po) tabs.push(['po', po.t]);
   var tab = S.tab.payments || 'month'; if (!tabs.some(function (z) { return z[0] === tab; })) tab = 'month';
   var f = F('payments'), h = ph(t('n_payments'), own ? t('pays_sub_o') : t('pays_sub'), can('payments', 'c') ? btn('add-payment', 'wallet', t('record_payment'), 'pri') : '');
   h += seg('payments', tabs, tab);
+  if (tab === 'po') return h + po.h();
   if (tab === 'month') {
     var c = collect(f.b ? [f.b] : null);
     h += '<div class="minis">' + mini(t('expected'), fmtU(c.e)) + mini(t('collected'), fmtU(c.c)) + mini(t('outstanding'), fmtU(c.e - c.c)) + mini(t('rate_col'), pc(c.pct)) + '</div>';
@@ -420,7 +422,7 @@ function pReports() {
   var mx = Math.max.apply(null, series.map(function (s) { return s[2]; }).concat([1]));
   var label = P === 'm' ? fmo(CM) : fmo(ms[0]) + ' – ' + fmo(ms[ms.length - 1]);
   var h = ph(t('n_reports'), label, btn('pdf', 'file', t('export_pdf'), 'ghost'));
-  h += '<div class="tb">' + seg('rep', [['m', t('rep_m')], ['h', t('rep_h')], ['y', t('rep_y')]], P) + '<div class="chips">' + selF('reports', 'b', [['', t('all_buildings')]].concat(visBuildings().map(function (b) { return [b.id, nm(b)]; })), f.b, t('building')) + '</div></div>';
+  h += '<div class="tb">' + seg('rep', [['m', t('rep_m')], ['h', t('rep_h')], ['y', t('rep_y')]], P) + '<div class="chips">' + bSel('reports', f.b) + '</div></div>';
   h += heroCard(t('net_owner'), fmtU(T0.net), tf('rep_line', { c: fmtU(T0.c), e: fmtU(T0.e), m: fmtU(T0.mc) }), pct, t('rate_col'));
   h += '<div class="minis">' + mini(t('expected'), fmtU(T0.e)) + mini(t('collected'), fmtU(T0.c)) + mini(t('rate_col'), pc(pct)) + mini(t('maint_cost'), fmtU(T0.mc)) + '</div>';
   h += card(P === 'm' ? t('col_by_bldg') : t('col_by_month'), '<div class="cols">' + series.map(function (s) { return '<div class="col"><span class="cv">' + fmtU(s[1]) + '</span><span class="cb"><i class="ce" style="height:' + Math.round(s[2] / mx * 100) + '%"></i><i class="cc" style="height:' + Math.round(s[1] / mx * 100) + '%"></i></span><span class="cl">' + s[0] + '</span></div>'; }).join('') + '</div><p class="legend"><span><i class="cc"></i>' + t('collected') + '</span><span><i class="ce"></i>' + t('expected') + '</span></p>');
