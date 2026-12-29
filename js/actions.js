@@ -147,34 +147,46 @@ function makeLease(x) {
   D.leases.push(l); if (st === 'active') setListing(u, 'rd');
   lg('lease_new', x, { u: B(u.b).en + ' ' + u.label }); return l;
 }
-/* Consent recorded by staff from the signed paper form. The document consent is required to register anyone. */
+/* Papers of a new tenant or owner: optional, taken off again with ✕ before saving. The consent, from the signed paper form, is needed only to keep ID copies.
+   At the first sign-in the person is still asked for it in the app itself. */
+function newDocs(k) {
+  var up = can('documents', 'c') && (k === 't' || can('owners', 'e')), id = up && (k === 'o' || can('tenants', 'e'));
+  return '<h3 class="sh3">' + t('nd_h') + '</h3>' + (up ? '<p class="muted sm">' + t('nd_p') + '</p>' + (k === 't' && !can('tenants', 'e') ? '' : '<div id="nd_c">' + ffile('dc', t(k === 't' ? 'nd_contract' : 'nd_contract_o'), '', 1) + '</div>') + (id ? ffile('di', t('nd_id'), '', 1) : '') : '') + consPaper(k);
+}
+function newDocsCheck() { if (files('di').length && !v('tcd')) { var c = document.getElementById('f_tcd'); if (c && c.scrollIntoView) c.scrollIntoView({ block: 'center' }); return t('need_docs_paper'); } }
+function newDocsPut(x, lease) {
+  if (v('tcd')) x.cons = { docs: 1, push: 0, at: TODAY, how: 'paper' };
+  var put = function (f, k) { x.docs.push({ id: nid('d'), kind: k, name: f.n, src: f.src, date: TODAY, by: me(), ver: 1, l: k === 'contract' && lease ? lease.id : undefined }); };
+  files('di').forEach(function (f) { put(f, 'id'); }); if (!document.getElementById('f_tl') || lease) files('dc').forEach(function (f) { put(f, 'contract'); });
+}
 function consPaper(k) {
-  return '<h3 class="sh3">' + t('consents') + '</h3><div class="consbox"><p class="muted sm">' + t(k === 't' ? 'paper_cons' : 'paper_cons_o') + '</p>' + fck('tcd', '<span class="ctext blk" dir="rtl" lang="ar">«' + tl('c_docs', 'ar') + '»</span>' + (ar() ? '' : '<small class="muted">' + t('c_docs') + '</small>') + ' <b class="req">' + t('required') + '</b>') + '</div>';
+  return '<div class="consbox"><p class="muted sm">' + t(k === 't' ? 'paper_cons' : 'paper_cons_o') + '</p>' + fck('tcd', '<span class="ctext blk" dir="rtl" lang="ar">«' + tl('c_docs', 'ar') + '»</span>' + (ar() ? '' : '<small class="muted">' + t('c_docs') + '</small>')) + '</div>';
 }
 A['add-tenant'] = function () {
   if (!guard('tenants', 'c')) return 'keep';
-  sheet({ title: t('add_tenant'), wide: 1, body: '<h3 class="sh3">' + t('personal') + '</h3>' + g2(fi('tn', t('full_name') + ' *') + fi('ta', t('name_ar'), '', 'text', ' dir="rtl" lang="ar"')) + g2(fi('tp', t('phone') + ' *', '', 'tel', ' dir="ltr"') + fi('tp2', t('phone2'), '', 'tel', ' dir="ltr"')) + fi('te', t('email'), '', 'email', ' dir="ltr"') +
-    fta('tno', t('int_note'), '') + consPaper('t') + accSection('t') +
-    '<h3 class="sh3">' + t('lease') + '</h3>' + fck('tl', t('add_lease_now'), true) + leaseFields(), onOk: function () {
-      var n = v('tn'), p = v('tp'), e = v('te').toLowerCase();
-      if (!n || !p) return t('need_fields'); if (!okPhone(p)) return t('bad_phone'); if (e && !okEmail(e)) return t('bad_email');
+  sheet({ title: t('add_tenant'), wide: 1, body: '<h3 class="sh3">' + t('personal') + '</h3>' + nameF('tn', 'ta') + g2(fi('tp', t('phone') + ' *', '', 'tel', ' dir="ltr"') + fi('tp2', t('phone2'), '', 'tel', ' dir="ltr"')) + fi('te', t('email'), '', 'email', ' dir="ltr"') +
+    fta('tno', t('int_note'), '') + accSection('t') +
+    '<h3 class="sh3">' + t('lease') + '</h3>' + fck('tl', t('add_lease_now'), true) + leaseFields() + newDocs('t'), onOk: function () {
+      var n = nameV('tn', 'ta'), p = v('tp'), e = v('te').toLowerCase();
+      if (!n) return t('need_name'); if (!p) return t('need_fields'); if (!okPhone(p)) return t('bad_phone'); if (e && !okEmail(e)) return t('bad_email');
       var dup = D.tenants.find(function (z) { return !z.deleted && (digits(z.phone) === digits(p) || (e && z.email === e)); });
       if (dup) return tf('dup_tenant', { n: nm(dup) });
-      if (!v('tcd')) return t('need_docs_paper');
+      var de = newDocsCheck(); if (de) return de;
       var ae = accCheck('t', null, e); if (ae) return ae;
-      var x = { id: nid('t'), en: n, ar: v('ta'), phone: p, phone2: v('tp2'), email: e, on: true, created: TODAY, note: v('tno'), noteAr: v('tno'), cons: { docs: 1, push: 0, at: TODAY, how: 'paper' }, docs: [], blocked: 0 };
+      var x = { id: nid('t'), en: n.en, ar: n.ar, phone: p, phone2: v('tp2'), email: e, on: true, created: TODAY, note: v('tno'), noteAr: v('tno'), cons: { docs: 0, push: 0 }, docs: [], blocked: 0 };
       accApply('t', x);
       if (v('tl')) { D.tenants.push(x); var l = makeLease(x); if (typeof l === 'string') { D.tenants.pop(); return l; } } else D.tenants.push(x);
+      newDocsPut(x, l);
       lg('tenant_add', x); toast(addedMsg(x)); S.tab.tenant = undefined; go('tenant', x.id);
     } });
   return 'keep';
 };
 A['edit-tenant'] = function (d) {
   if (!guard('tenants', 'e')) return 'keep'; var x = TN(d.id);
-  sheet({ title: t('edit'), body: g2(fi('tn', t('full_name') + ' *', x.en) + fi('ta', t('name_ar'), x.ar, 'text', ' dir="rtl" lang="ar"')) + g2(fi('tp', t('phone') + ' *', x.phone, 'tel', ' dir="ltr"') + fi('tp2', t('phone2'), x.phone2, 'tel', ' dir="ltr"')) + fi('te', t('email'), x.email, 'email', ' dir="ltr"'), onOk: function () {
-    var n = v('tn'), p = v('tp'), e = v('te').toLowerCase(); if (!n || !p) return t('need_fields'); if (!okPhone(p)) return t('bad_phone'); if (e && !okEmail(e)) return t('bad_email');
+  sheet({ title: t('edit'), body: nameF('tn', 'ta', x) + g2(fi('tp', t('phone') + ' *', x.phone, 'tel', ' dir="ltr"') + fi('tp2', t('phone2'), x.phone2, 'tel', ' dir="ltr"')) + fi('te', t('email'), x.email, 'email', ' dir="ltr"'), onOk: function () {
+    var n = nameV('tn', 'ta'), p = v('tp'), e = v('te').toLowerCase(); if (!n) return t('need_name'); if (!p) return t('need_fields'); if (!okPhone(p)) return t('bad_phone'); if (e && !okEmail(e)) return t('bad_email');
     if (D.tenants.some(function (z) { return z !== x && !z.deleted && digits(z.phone) === digits(p); })) return t('dup_phone');
-    x.en = n; x.ar = v('ta'); x.phone = p; x.phone2 = v('tp2'); x.email = e; lg('tenant_edit', x); toast(t('saved'));
+    x.en = n.en; x.ar = n.ar; x.phone = p; x.phone2 = v('tp2'); x.email = e; lg('tenant_edit', x); toast(t('saved'));
   } });
   return 'keep';
 };
@@ -266,26 +278,26 @@ A.remind = function () {
 
 /* ---------- Owners ---------- */
 function ownerForm(o, self) {
-  o = o || {}; return g2(fi('on', t('full_name') + ' *', o.en) + fi('oa', t('name_ar'), o.ar, 'text', ' dir="rtl" lang="ar"')) + g2(fi('op', t('phone') + ' *', o.phone, 'tel', ' dir="ltr"') + fi('op2', t('phone2'), o.phone2, 'tel', ' dir="ltr"')) + fi('oe', t('email') + ' *', o.email, 'email', ' dir="ltr"') +
+  o = o || {}; return nameF('on', 'oa', o) + g2(fi('op', t('phone') + ' *', o.phone, 'tel', ' dir="ltr"') + fi('op2', t('phone2'), o.phone2, 'tel', ' dir="ltr"')) + fi('oe', t('email') + ' *', o.email, 'email', ' dir="ltr"') +
     (self || o.id ? '' : g2(fi('of', t('fee') + ' %', '', 'number', ' min="0" max="50" step="0.5"') + fi('og', t('mgmt_since'), TODAY, 'date')) + fta('ono', t('int_note'), ''));
 }
 function ownerCheck(o) {
-  var n = v('on'), p = v('op'), e = v('oe').toLowerCase(); if (!n || !p || !e) return t('need_fields'); if (!okPhone(p)) return t('bad_phone'); if (!okEmail(e)) return t('bad_email');
+  var p = v('op'), e = v('oe').toLowerCase(); if (!nameV('on', 'oa')) return t('need_name'); if (!p || !e) return t('need_fields'); if (!okPhone(p)) return t('bad_phone'); if (!okEmail(e)) return t('bad_email');
   if (D.owners.some(function (z) { return z !== o && !z.deleted && (z.email === e || digits(z.phone) === digits(p)); })) return t('dup_owner');
 }
 A['add-owner'] = function () {
   if (!guard('owners', 'c')) return 'keep';
-  sheet({ title: t('add_owner'), wide: 1, body: ownerForm() + '<p class="muted sm">' + t('owner_docs_after') + '</p>' + consPaper('o') + accSection('o'), onOk: function () {
-    var e = ownerCheck(null); if (e) return e; if (!v('tcd')) return t('need_docs_paper');
+  sheet({ title: t('add_owner'), wide: 1, body: ownerForm() + accSection('o') + newDocs('o'), onOk: function () {
+    var e = ownerCheck(null) || newDocsCheck(); if (e) return e;
     var ae = accCheck('o', null, v('oe').toLowerCase()); if (ae) return ae;
-    var o = { id: nid('o'), en: v('on'), ar: v('oa'), phone: v('op'), phone2: v('op2'), email: v('oe').toLowerCase(), status: 'active', created: TODAY, fee: v('of') ? num('of') : null, agree: v('og'), note: v('ono'), noteAr: v('ono'), cons: { docs: 1, push: 0, at: TODAY, how: 'paper' }, docs: [] };
-    accApply('o', o); D.owners.push(o); lg('owner_add', o); toast(addedMsg(o)); S.tab.owner = undefined; go('owner', o.id);
+    var n = nameV('on', 'oa'), o = { id: nid('o'), en: n.en, ar: n.ar, phone: v('op'), phone2: v('op2'), email: v('oe').toLowerCase(), status: 'active', created: TODAY, fee: v('of') ? num('of') : null, agree: v('og'), note: v('ono'), noteAr: v('ono'), cons: { docs: 0, push: 0 }, docs: [] };
+    accApply('o', o); newDocsPut(o); D.owners.push(o); lg('owner_add', o); toast(addedMsg(o)); S.tab.owner = undefined; go('owner', o.id);
   } });
   return 'keep';
 };
 A['edit-owner'] = function (d) {
   var self = role() === 'owner'; if (self ? S.user.id !== d.id : !guard('owners', 'e')) { if (self) toast(t('noperm'), 'bad'); return 'keep'; }
-  var o = O(d.id); sheet({ title: t('edit'), body: ownerForm(o, self), onOk: function () { var e = ownerCheck(o); if (e) return e; o.en = v('on'); o.ar = v('oa'); o.phone = v('op'); o.phone2 = v('op2'); o.email = v('oe').toLowerCase(); lg('owner_edit', o); toast(t('saved')); } });
+  var o = O(d.id); sheet({ title: t('edit'), body: ownerForm(o, self), onOk: function () { var e = ownerCheck(o); if (e) return e; var n = nameV('on', 'oa'); o.en = n.en; o.ar = n.ar; o.phone = v('op'); o.phone2 = v('op2'); o.email = v('oe').toLowerCase(); lg('owner_edit', o); toast(t('saved')); } });
   return 'keep';
 };
 A['edit-oint'] = function (d) { if (!guard('owners', 'e')) return 'keep'; var o = O(d.id); sheet({ title: t('internal'), body: '<p class="muted sm">' + t('internal_hint_o') + '</p>' + g2(fi('of', t('fee') + ' %', o.fee, 'number', ' min="0" max="50"') + fi('og', t('mgmt_since'), o.agree, 'date')) + fta('ono', t('note') + ' (EN)', o.note) + fta('ona', t('note') + ' (عربي)', o.noteAr), onOk: function () { o.fee = v('of') === '' ? null : num('of'); o.agree = v('og'); o.note = v('ono'); o.noteAr = v('ona'); toast(t('saved')); } }); return 'keep'; };
@@ -312,6 +324,16 @@ A['view-doc'] = function (d) {
     kv([[t('doc_kind'), t('doc_' + doc.kind)], [t('uploaded'), fd(doc.date)], [t('by'), whoName(doc.by)], [t('version'), doc.ver]]) + '<div class="notice">' + icon('lock') + '<p>' + t('doc_private') + '</p></div>' });
   return 'keep';
 };
+/* Deleting a file: a contract needs a reason. Receipts and invoices are never offered here, and the server refuses them. */
+var delDocDo = function (d, x) { x.docs = x.docs.filter(function (z) { return z.id !== d.id; }); lg('doc_del', x); toast(t('doc_deleted')); };
+A['del-doc'] = function (d) {
+  var ds = docsOf(d.ow, d.oid), doc = ds && find(ds, d.id); if (!doc || !canDelDoc(doc, d.ow)) { toast(t('noperm'), 'bad'); return 'keep'; }
+  var c = doc.kind === 'contract';
+  sheet({ title: t('doc_del'), tone: 'bad', ok: t('doc_del'), body: '<p><b>' + esc(doc.name) + '</b></p><p class="muted">' + t(c ? 'doc_del_c' : 'doc_del_p') + '</p>' + fi('ddr', t('reason') + (c ? ' *' : ''), '', 'text', ' maxlength="200"'), onOk: function () {
+    if (c && !v('ddr')) return t('need_reason'); delDocDo(d, d.ow === 'o' ? O(d.oid) : d.ow === 'b' ? B(d.oid) : TN(d.oid)); } });
+  return 'keep';
+};
+function canDelDoc(doc, ow) { return (role() === 'admin' || role() === 'staff') && ow !== 'me' && can('documents', 'c') && !doc.keep && (doc.kind !== 'contract' || can('tenants', 'e')); }
 A['replace-doc'] = function (d) {
   if (!docAccess(d.ow, d.oid, 'c')) { toast(t('noperm'), 'bad'); return 'keep'; }
   var ds = docsOf(d.ow, d.oid), doc = find(ds, d.id);
@@ -321,16 +343,16 @@ A['replace-doc'] = function (d) {
 
 /* ---------- Buildings and units ---------- */
 function bldgForm(b) {
-  b = b || {}; return g2(fi('bn', t('bname') + ' (EN) *', b.en) + fi('ba', t('bname') + ' (عربي)', b.ar, 'text', ' dir="rtl" lang="ar"')) + ptFields(b.id ? b.ty : 'apt', b.id ? t('pt_mixed') : '') + areaField('bl', b.id ? b.g + '|' + b.d : '0|0') + g2(fi('bae', t('address') + ' (EN)', b.addrEn) + fi('baa', t('address') + ' (عربي)', b.addrAr, 'text', ' dir="rtl" lang="ar"')) +
+  b = b || {}; return nameF('bn', 'ba', b, 1) + ptFields(b.id ? b.ty : 'apt', b.id ? t('pt_mixed') : '') + areaField('bl', b.id ? b.g + '|' + b.d : '0|0') + g2(fi('bae', t('address') + ' (EN)', b.addrEn) + fi('baa', t('address') + ' (عربي)', b.addrAr, 'text', ' dir="rtl" lang="ar"')) +
     fsel('bo', t('owner'), ownerOpts(), b.ownerId || '', b.id && !can('money_rules', 'e') ? ' disabled' : '') + (b.id ? '' : g2(fi('bf', t('floors') + ' *', 3, 'number', ' min="1" max="40"') + fi('bp', t('per_floor') + ' *', 2, 'number', ' min="1" max="12"')) + g2(fm('br', t('def_rent') + ' *', 500) + curSel('bc', 'USD')) + fck('blist', t('list_vacant'), true)) +
     '<h3 class="sh3">' + t('amenities') + '</h3>' + amenBoxes(b.am);
 }
 A['add-building'] = function () {
   if (!guard('buildings', 'c')) return 'keep';
   sheet({ title: t('add_building'), wide: 1, body: bldgForm(), onOk: function () {
-    var n = v('bn'), f = Math.round(num('bf')), p = Math.round(num('bp')), r = num('br'), loc = v('bl').split('|');
-    if (!n) return t('need_fields'); if (f < 1 || f > 40 || p < 1 || p > 12) return t('bad_units'); if (r <= 0) return t('bad_amount');
-    var b = { id: nid('b'), en: n, ar: v('ba') || n, g: +loc[0], d: +loc[1], addrEn: v('bae'), addrAr: v('baa'), ownerId: v('bo') || null, floors: f, per: p, cond: 80, condEn: '', condAr: '', created: TODAY, am: amenVal(), photos: [], docs: [] }, pt = ptRead(); b.ty = pt.ty;
+    var n = nameV('bn', 'ba'), f = Math.round(num('bf')), p = Math.round(num('bp')), r = num('br'), loc = v('bl').split('|');
+    if (!n) return t('need_name'); if (f < 1 || f > 40 || p < 1 || p > 12) return t('bad_units'); if (r <= 0) return t('bad_amount');
+    var b = { id: nid('b'), en: n.en, ar: n.ar || n.en, g: +loc[0], d: +loc[1], addrEn: v('bae'), addrAr: v('baa'), ownerId: v('bo') || null, floors: f, per: p, cond: 80, condEn: '', condAr: '', created: TODAY, am: amenVal(), photos: [], docs: [] }, pt = ptRead(); b.ty = pt.ty;
     D.buildings.push(b);
     for (var i = 1; i <= f; i++) for (var k = 0; k < p; k++) { var u = { id: 'u_' + b.id + '_' + i + String.fromCharCode(65 + k), b: b.id, label: i + String.fromCharCode(65 + k), floor: i, beds: isCom(b.ty) ? 0 : 2, baths: 1, area: 100, rent: r, cur: v('bc') }; D.units.push(u); if (v('blist')) setListing(u, 'av'); }
     lg('bldg_add', b); toast(tf('bldg_added', { n: f * p })); go('building', b.id);
@@ -339,7 +361,7 @@ A['add-building'] = function () {
 };
 A['edit-building'] = function (d) {
   if (!guard('buildings', 'e')) return 'keep'; var b = B(d.id);
-  sheet({ title: t('edit'), wide: 1, body: bldgForm(b), onOk: function () { var n = v('bn'), loc = v('bl').split('|'); if (!n) return t('need_fields'); b.en = n; b.ar = v('ba') || n; b.g = +loc[0]; b.d = +loc[1]; b.addrEn = v('bae'); b.addrAr = v('baa'); b.ownerId = v('bo') || null; b.am = amenVal(); var pt = ptRead(); b.ty = pt.ty; D.units.forEach(function (u) { if (u.b === b.id) syncListing(u); }); lg('bldg_edit', b); toast(t('saved')); } });
+  sheet({ title: t('edit'), wide: 1, body: bldgForm(b), onOk: function () { var n = nameV('bn', 'ba'), loc = v('bl').split('|'); if (!n) return t('need_name'); b.en = n.en; b.ar = n.ar || n.en; b.g = +loc[0]; b.d = +loc[1]; b.addrEn = v('bae'); b.addrAr = v('baa'); b.ownerId = v('bo') || null; b.am = amenVal(); var pt = ptRead(); b.ty = pt.ty; D.units.forEach(function (u) { if (u.b === b.id) syncListing(u); }); lg('bldg_edit', b); toast(t('saved')); } });
   return 'keep';
 };
 A['edit-cond'] = function (d) { if (!guard('buildings', 'e')) return 'keep'; var b = B(d.id); sheet({ title: t('condition'), body: fi('cs', t('cond_score') + ' (0–100)', b.cond, 'number', ' min="0" max="100"') + fta('ce', t('cond_note') + ' (EN)', b.condEn) + fta('ca', t('cond_note') + ' (عربي)', b.condAr), onOk: function () { var c = num('cs'); if (c < 0 || c > 100) return t('bad_score'); b.cond = Math.round(c); b.condEn = v('ce'); b.condAr = v('ca'); toast(t('saved')); } }); return 'keep'; };
@@ -498,24 +520,24 @@ A['delete-me'] = function () {
 };
 
 /* ---------- Employees and permissions ---------- */
-function empForm(e) { e = e || {}; return g2(fi('en', t('full_name') + ' *', e.en) + fi('ea', t('name_ar'), e.ar, 'text', ' dir="rtl" lang="ar"')) + g2(fi('ee', t('email') + ' *', e.email, 'email', ' dir="ltr"') + fi('ep', t('phone'), e.phone, 'tel', ' dir="ltr"')) + g2(fi('et', t('job') + ' (EN)', e.titleEn) + fi('eta', t('job') + ' (عربي)', e.titleAr, 'text', ' dir="rtl" lang="ar"')); }
+function empForm(e) { e = e || {}; return nameF('en', 'ea', e) + g2(fi('ee', t('email') + ' *', e.email, 'email', ' dir="ltr"') + fi('ep', t('phone'), e.phone, 'tel', ' dir="ltr"')) + g2(fi('et', t('job') + ' (EN)', e.titleEn) + fi('eta', t('job') + ' (عربي)', e.titleAr, 'text', ' dir="rtl" lang="ar"')); }
 function grantable(m, a) { return role() === 'admin' || (can('staff_rights', 'e') && !isOpt(m) && can(m, a)); }
 /* May I change this employee? Never myself, never somebody who may do more than I may. The server decides again, with what each of us sees. */
 function covers(x) { return role() === 'admin' || (role() === 'staff' && x.id !== S.user.id && !(x.allB && !emp().allB) && MODS.every(function (m) { return m[1].split('').every(function (a) { return !(x.perm[m[0]] || {})[a] || can(m[0], a); }); })); }
 A['add-emp'] = function () {
   if (!guard('employees', 'c')) return 'keep';
   sheet({ title: t('add_emp'), wide: 1, body: empForm() + fsel('etp', t('apply_tpl'), [['', t('no_perms')]].concat(Object.keys(TPL).map(function (k) { return [k, t(k)]; })), '') + '<p class="muted sm">' + t('emp_after') + '</p>' + accSection('e'), onOk: function () {
-    var n = v('en'), e = v('ee').toLowerCase(); if (!n || !e) return t('need_fields'); if (!okEmail(e)) return t('bad_email'); if (D.employees.some(function (z) { return z.email === e; })) return t('dup_email');
+    var n = nameV('en', 'ea'), e = v('ee').toLowerCase(); if (!n) return t('need_name'); if (!e) return t('need_fields'); if (!okEmail(e)) return t('bad_email'); if (D.employees.some(function (z) { return z.email === e; })) return t('dup_email');
     var ae = accCheck('e', null, e); if (ae) return ae;
     var perm = v('etp') ? P(TPL[v('etp')]) : {}; for (var m in perm) for (var a in perm[m]) if (!grantable(m, a)) delete perm[m][a];
-    var x = { id: nid('e'), en: n, ar: v('ea'), email: e, phone: v('ep'), on: true, created: TODAY, titleEn: v('et'), titleAr: v('eta') || v('et'), perm: perm };
+    var x = { id: nid('e'), en: n.en, ar: n.ar, email: e, phone: v('ep'), on: true, created: TODAY, titleEn: v('et'), titleAr: v('eta') || v('et'), perm: perm };
     accApply('e', x); D.employees.push(x); lg('emp_add', x); toast(addedMsg(x)); go('employee', x.id);
   } });
   return 'keep';
 };
 A['edit-emp'] = function (d) {
   if (!guard('employees', 'e')) return 'keep'; if (role() === 'staff' && S.user.id === d.id) { toast(t('perm_self'), 'bad'); return 'keep'; }
-  var x = E(d.id); sheet({ title: t('edit'), wide: 1, body: empForm(x), onOk: function () { var n = v('en'), e = v('ee').toLowerCase(); if (!n || !okEmail(e)) return t('need_fields'); if (D.employees.some(function (z) { return z !== x && z.email === e; })) return t('dup_email'); x.en = n; x.ar = v('ea'); x.email = e; x.phone = v('ep'); x.titleEn = v('et'); x.titleAr = v('eta'); toast(t('saved')); } });
+  var x = E(d.id); sheet({ title: t('edit'), wide: 1, body: empForm(x), onOk: function () { var n = nameV('en', 'ea'), e = v('ee').toLowerCase(); if (!n) return t('need_name'); if (!okEmail(e)) return t('need_fields'); if (D.employees.some(function (z) { return z !== x && z.email === e; })) return t('dup_email'); x.en = n.en; x.ar = n.ar; x.email = e; x.phone = v('ep'); x.titleEn = v('et'); x.titleAr = v('eta'); toast(t('saved')); } });
   return 'keep';
 };
 function permEdit(id) { if (role() === 'staff' && S.user.id === id) { toast(t('perm_self'), 'bad'); return null; } if (!guard('staff_rights', 'e')) return null; if (!covers(E(id))) { toast(t('perm_more'), 'bad'); return null; } return E(id); }
@@ -582,7 +604,8 @@ document.addEventListener('change', function (e) {
   if ((a = el.getAttribute('data-file'))) {
     var st = el.closest('#sheet') ? SH.files : PF, multi = el.multiple, list = Array.prototype.slice.call(el.files || []).slice(0, 8), out = [], left = list.length, key = a;
     if (!left) return;
-    list.forEach(function (f) { readFile(f, function (r) { if (r) out.push(r); if (--left === 0) { st[key] = multi ? (st[key] || []).concat(out).slice(0, 8) : out.slice(0, 1); refreshFiles(); } }); });
+    list.forEach(function (f, i) { readFile(f, function (r) { out[i] = r; if (--left === 0) { out = out.filter(Boolean);   // in the order they were chosen
+      st[key] = multi ? (st[key] || []).concat(out).slice(0, 8) : out.slice(0, 1); refreshFiles(); } }); });
     el.value = ''; return;
   }
   if ((a = el.getAttribute('data-perm'))) {
@@ -595,6 +618,7 @@ document.addEventListener('change', function (e) {
   if ((a = el.getAttribute('data-crit'))) { if (!can('settings', 'e')) return; D.criteria.find(function (c) { return c.k === a; }).on = el.checked; toast(t('saved')); render(); return; }
   if ((a = el.getAttribute('data-ls'))) { if (!guard('listings', 'e')) { render(); return; } D.listings.find(function (z) { return z.id == a; }).st = el.value; toast(t('saved')); return; }
   if ((a = el.getAttribute('data-lo'))) { if (!guard('listings', 'e')) { render(); return; } D.listings.find(function (z) { return z.id == a; }).of = Math.max(0, Math.min(50, +el.value || 0)); toast(t('saved')); return; }
+  if (el.id === 'f_tl') { var nc = document.getElementById('nd_c'); if (nc) nc.hidden = !el.checked; return; }   // a contract file belongs to a lease
   if (el.getAttribute('data-accw')) { var w = document.getElementById('accw'); if (w) w.hidden = !el.checked; return; }
   if ((a = el.getAttribute('data-cons')) && a === 'docs' && !el.checked) {
     el.checked = true; var zz = role() === 'tenant' ? myTenant() : myOwner();

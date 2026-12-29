@@ -304,7 +304,7 @@ function pOwner(self) {
   if (staff && (can('owners', 'e') || canAcc('o', 'v'))) tabs.push(['acct', t('account')]);
   var tab = S.tab.owner || 'info'; if (!tabs.some(function (z) { return z[0] === tab; })) tab = 'info';
   h += seg('owner', tabs, tab);
-  if (tab === 'info') h += card(t('personal'), kv([[t('full_name'), esc(o.en)], [t('name_ar'), o.ar ? '<span lang="ar">' + esc(o.ar) + '</span>' : '—'], [t('phone'), tel(o.phone)], [t('phone2'), tel(o.phone2)], [t('email'), o.email ? ltr(o.email) : '—'], [t('created'), fd(o.created)], [t('status'), bd('o_' + o.status)], [t('consents'), consentChips(o.cons, 1)], [t('cons_when'), consWhen(o.cons)]]));
+  if (tab === 'info') h += card(t('personal'), kv([[t('name_en'), esc(o.en)], [t('name_ar'), o.ar ? '<span lang="ar">' + esc(o.ar) + '</span>' : '—'], [t('phone'), tel(o.phone)], [t('phone2'), tel(o.phone2)], [t('email'), o.email ? ltr(o.email) : '—'], [t('created'), fd(o.created)], [t('status'), bd('o_' + o.status)], [t('consents'), consentChips(o.cons, 1)], [t('cons_when'), consWhen(o.cons)]]));
   if (tab === 'props') { var bs = ownerBuildings(o); h += bs.length ? '<div class="bgrid">' + bs.map(buildingCard).join('') + '</div>' : card('', empty(self ? t('owner_nob') : t('no_bldg_staff'), 'bldg')); }
   if (tab === 'docs') h += (o.cons.docs ? '' : '<div class="notice">' + icon('shield') + '<p>' + t('docs_nocons_o') + '</p></div>') + docSections(o, up);
   if (tab === 'int') h += card(t('internal'), '<div class="note-int">' + icon('lock') + '<span>' + t('internal_hint_o') + '</span></div>' + kv([[t('mgmt_since'), fd(o.agree)], [t('fee'), o.fee != null ? o.fee + '%' : '—'], [t('note'), tx(o, 'note') || '—'], [t('source'), o.self ? t('self_reg') : t('staff_reg')]]) + (can('owners', 'e') ? '<div class="acts">' + btn('edit-oint', 'edit', t('edit'), 'ghost sm', o.id) + '</div>' : ''));
@@ -322,7 +322,7 @@ function docList(ds, ow, oid, canReplace) {
   if (!ds.length) return empty(t('no_docs'), 'file');
   return '<div class="list flat">' + ds.map(function (d) {
     return '<div class="row static"><span class="si">' + icon(d.kind === 'id' ? 'shield' : /\.(jpe?g|png|webp)$/i.test(d.name) ? 'image' : 'file') + '</span><span class="rm"><span class="rt">' + esc(d.name) + '</span><span class="rs">' + t('doc_' + (d.kind === 'id' ? 'id' : d.kind === 'contract' ? 'contract' : 'other')) + ' · ' + fd(d.date) + ' · ' + whoName(d.by) + (d.ver > 1 ? ' · v' + d.ver : '') + '</span></span>' +
-      '<span class="rr">' + ib('view-doc', 'eye', t('view'), { ow: ow, oid: oid, id: d.id }) + (canReplace ? ib('replace-doc', 'upload', t('replace'), { ow: ow, oid: oid, id: d.id }) : '') + '</span></div>';
+      '<span class="rr">' + ib('view-doc', 'eye', t('view'), { ow: ow, oid: oid, id: d.id }) + (canReplace ? ib('replace-doc', 'upload', t('replace'), { ow: ow, oid: oid, id: d.id }) : '') + (canDelDoc(d, ow) ? ib('del-doc', 'trash', t('doc_del'), { ow: ow, oid: oid, id: d.id }) : '') + '</span></div>';
   }).join('') + '</div>';
 }
 

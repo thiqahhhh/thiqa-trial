@@ -49,6 +49,7 @@
   };
   function lt(k) { return (ar() ? TX.ar : TX.en)[k] || k; }
   T.sample = [TX.en.sample_live, TX.ar.sample_live]; T.signin_hint = [TX.en.login_hint, TX.ar.login_hint];
+  T.pw_proto = ['The password is stored encrypted. Once saved, nobody can read it, not even the administrator; it can only be replaced.', 'تُحفظ كلمة المرور مشفّرة. بعد حفظها لا يستطيع أحد قراءتها، ولا حتى المدير، ويمكن استبدالها فقط.'];
   T.demoph = ['Shown to users on the help and account pages. Change it below.', 'يظهر للمستخدمين في صفحات المساعدة والحساب. غيّره من الأسفل.'];
 
   var st = document.createElement('style');
@@ -59,19 +60,19 @@
   /* Server refusals in plain Arabic (the English text is the server's own wording). Longest match first. */
   var SRV_AR = [["amounts in iraqi dinars are whole numbers", "المبالغ بالدينار العراقي أرقام صحيحة بدون كسور."],
     ["an account with a balance cannot be switched off; move its balance with a journal entry first", "لا يمكن إيقاف حساب عليه رصيد. انقل رصيده بقيد يومية أولا."],
-    ["the only administrator cannot delete this account; add another administrator first", "لا يمكن حذف حساب المدير الوحيد. أضف مديرًا آخر أولا."], ["a building with this name and address, or a duplicate unit number, already exists", "توجد بناية بالاسم والعنوان نفسيهما أو رقم وحدة مكرر."], ["payment amounts and details cannot be edited; reverse and record a correction", "لا يمكن تعديل الدفعة. اعكسها وسجّل دفعة صحيحة."], ["contracts, receipts and invoices are kept as financial and legal records", "العقود والإيصالات والفواتير تُحفظ كسجلات مالية وقانونية."], ["permission denied: confirming needs payment approval permission", "تأكيد الدفعة يحتاج صلاحية اعتماد المدفوعات."], ["a rent change applies from the current month or later", "تغيير الإيجار يسري من الشهر الحالي أو بعده."], ["move or archive the owner's buildings before erasing", "انقل بنايات المالك أو أرشفها قبل المسح."], ["permission denied: only the building owner approves", "الموافقة لمالك البناية فقط."], ["tenant has not consented to an internal evaluation", "المستأجر لم يوافق على التقييم الداخلي."], ["move-out date must be on or after the start date", "تاريخ الإخلاء يجب أن يكون في تاريخ البداية أو بعده."], ["someone else changed this evaluation; reload it", "غيّر شخص آخر هذا التقييم. أعد التحميل وحاول مجددًا."], ["unit and tenant must belong to the same company", "الوحدة والمستأجر يجب أن يتبعا الشركة نفسها."], ["only an active fixed-term lease can be renewed", "يمكن تجديد العقد الفعّال محدد المدة فقط."], ["end date is in the past; end the lease instead", "تاريخ النهاية في الماضي. استخدم إنهاء العقد بدلا من ذلك."], ["this unit already has a lease for these dates", "هذه الوحدة عليها عقد في هذه التواريخ."], ["this owner has no working login", "هذا المالك ليس لديه حساب دخول، فلن يصله الإيصال داخل التطبيق. اطبعه ليوقّع عليه."], ["this payment was cancelled", "ألغت الشركة هذه الدفعة. الإيصال لم يعد معتمدا."], ["idempotency key reused with different details", "المحاولة الأولى انحفظت بتفاصيل مختلفة. أغلق هذه النافذة وراجع السجل قبل أن تسجل مرة ثانية."], ["new dates overlap another lease on this unit", "التواريخ الجديدة تتداخل مع عقد آخر على هذه الوحدة."], ["payments are never deleted; reverse instead", "لا تُحذف الدفعات. استخدم العكس بدلا من ذلك."], ["only the administrator changes this policy", "المدير فقط يغيّر هذه السياسة."], ["identity files belong to a tenant or owner", "وثائق الهوية تخص مستأجرًا أو مالكًا."], ["the building has active or pending leases", "في البناية عقود فعّالة أو معلّقة."], ["only pending or active leases can change", "يمكن تعديل العقود الفعّالة أو المعلّقة فقط."], ["you cannot grant a right you do not hold", "لا يمكنك منح صلاحية لا تملكها."], ["only a confirmed payment can be reversed", "يمكن عكس الدفعة المؤكَّدة فقط."], ["linked record belongs to another company", "السجل المرتبط يتبع شركة أخرى."], ["write the notice (up to 500 characters)", "اكتب التنبيه (حتى 500 حرف)."], ["write a message (up to 2000 characters)", "اكتب الرسالة (حتى 2000 حرف)."], ["the unit has an active or pending lease", "على الوحدة عقد فعّال أو معلّق."], ["end the tenant's lease before archiving", "يجب إنهاء عقد المستأجر قبل الأرشفة."], ["only work in progress can be completed", "يمكن إنجاز الأعمال الجارية فقط."], ["only a pending lease can be cancelled", "يمكن إلغاء العقد المعلّق فقط."], ["no consent to keep identity documents", "لا توجد موافقة على حفظ وثائق الهوية."], ["messaging is blocked for this account", "المراسلة موقوفة لهذا الحساب."], ["end the tenant's lease before erasing", "يجب إنهاء عقد المستأجر قبل المسح."], ["terms are limited to 4000 characters", "شروط العقد حتى 4000 حرف."], ["payment date cannot be in the future", "تاريخ الدفع لا يمكن أن يكون في المستقبل."], ["nobody changes their own permissions", "لا يمكن لأحد تغيير صلاحياته بنفسه."], ["request is not waiting for approval", "الطلب ليس بانتظار الموافقة."], ["choose this month or an earlier one", "اختر هذا الشهر أو شهرًا سابقًا."], ["too many requests; try again later", "طلبات كثيرة. حاول لاحقًا."], ["too many messages; try again later", "رسائل كثيرة. حاول لاحقًا."], ["this file is already attached here", "هذا الملف مرفق هنا مسبقًا."], ["end date must be after start date", "يجب أن يكون تاريخ النهاية بعد تاريخ البداية."], ["request cannot be cancelled now", "لا يمكن إلغاء الطلب الآن."], ["start date too far in the past", "تاريخ البداية قديم جدًا."], ["offer must be between 0 and 50", "العرض بين 0 و50٪."], ["this lease is already renewed", "هذا العقد مُجدَّد مسبقًا."], ["payment date before the lease", "تاريخ الدفع قبل بداية العقد."], ["every criterion needs a score", "أعط درجة لكل معيار."], ["document to replace not found", "المستند المراد استبداله غير موجود."], ["unit is not in this building", "الوحدة ليست في هذه البناية."], ["say what should be corrected", "اكتب ما يجب تصحيحه."], ["only an active lease can end", "يمكن إنهاء العقد الفعّال فقط."], ["invalid photo count or month", "عدد الصور أو الشهر غير صحيح."], ["fee must be between 0 and 50", "النسبة بين 0 و50٪."], ["date cannot be in the future", "التاريخ لا يمكن أن يكون في المستقبل."], ["a receipt belongs to a lease", "الإيصال يجب أن يرتبط بعقد."], ["termination reason required", "اكتب سبب الإنهاء."], ["move-out date too far ahead", "تاريخ الإخلاء بعيد جدًا."], ["estimate cannot be negative", "التقدير لا يمكن أن يكون سالبًا."], ["file must be 10 MB or less", "حجم الملف يجب ألا يتجاوز 10 ميغابايت."], ["request cannot start from", "لا يمكن بدء العمل على الطلب في حالته الحالية."], ["nobody assigns themselves", "لا يمكن لأحد تعيين نفسه."], ["amount cannot be negative", "المبلغ لا يمكن أن يكون سالبًا."], ["period outside the lease", "الفترة خارج مدة العقد."], ["amount must be positive", "يجب أن يكون المبلغ أكبر من صفر."], ["cost cannot be negative", "التكلفة لا يمكن أن تكون سالبة."], ["only the administrator", "هذا الإجراء للمدير فقط."], ["text version required", "نص الموافقة مطلوب."], ["rent must be positive", "يجب أن يكون الإيجار أكبر من صفر."], ["lease has not started", "العقد لم يبدأ بعد."], ["invalid document kind", "نوع المستند غير صحيح."], ["file type not allowed", "نوع الملف غير مسموح (JPG أو PNG أو WEBP أو PDF)."], ["use archive_building", "استخدم أرشفة البناية بدل الحذف."], ["no exchange rate set", "لم يُحدَّد سعر الصرف بعد."], ["score must be 1 to 5", "الدرجة من 1 إلى 5."], ["period too far ahead", "الفترة بعيدة جدًا في المستقبل."], ["invalid signing date", "تاريخ التوقيع غير صحيح."], ["start date required", "تاريخ البداية مطلوب."], ["lease is not active", "العقد غير فعّال."], ["QR must be an image", "رمز QR يجب أن يكون صورة."], ["employee not found", "الموظف غير موجود."], ["building not found", "البناية غير موجودة."], ["payment is already", "حالة الدفعة لا تسمح بهذا الإجراء."], ["invalid lease term", "مدة العقد غير صحيحة."], ["use archive_tenant", "استخدم أرشفة المستأجر بدل الحذف."], ["request is already", "الطلب مُعالَج مسبقًا."], ["document not found", "المستند غير موجود."], ["request not found", "الطلب غير موجود."], ["payment not found", "الدفعة غير موجودة."], ["request is closed", "الطلب مغلق."], ["receipt not found", "الإيصال غير موجود."], ["expense not found", "المصروف غير موجود."], ["already_has_login", "لهذا الشخص حساب دخول مسبقًا."], ["invalid currency", "العملة غير صحيحة."], ["upload not found", "الملف المرفوع غير موجود."], ["tenant not found", "المستأجر غير موجود."], ["receipt required", "الإيصال مطلوب."], ["invalid end kind", "نوع الإنهاء غير صحيح."], ["invalid checksum", "الملف تالف. أعد اختياره."], ["amount too large", "المبلغ كبير جدًا."], ["already reversed", "معكوسة مسبقًا."], ["write the notice", "اكتب التنبيه."], ["reason required", "اكتب السبب."], ["lease not found", "العقد غير موجود."], ["owner not found", "المالك غير موجود."], ["username_taken", "اسم المستخدم مستخدم من قبل."], ["unit not found", "الوحدة غير موجودة."], ["invalid period", "الفترة غير صحيحة."], ["not signed in", "انتهت الجلسة. سجّل الدخول مرة أخرى."], ["email_taken", "البريد الإلكتروني مستخدم من قبل."], ["not found", "غير موجود."], ["unknown", "قيمة غير معروفة."], ["choose", "اختر قيمة صحيحة."]];
+    ["the only administrator cannot delete this account; add another administrator first", "لا يمكن حذف حساب المدير الوحيد. أضف مديرًا آخر أولا."], ["a building with this name and address, or a duplicate unit number, already exists", "توجد بناية بالاسم والعنوان نفسيهما أو رقم وحدة مكرر."], ["payment amounts and details cannot be edited; reverse and record a correction", "لا يمكن تعديل الدفعة. اعكسها وسجّل دفعة صحيحة."], ["receipts and invoices are kept as financial records", "الإيصالات والفواتير تُحفظ كسجلات مالية."], ["permission denied: confirming needs payment approval permission", "تأكيد الدفعة يحتاج صلاحية اعتماد المدفوعات."], ["a rent change applies from the current month or later", "تغيير الإيجار يسري من الشهر الحالي أو بعده."], ["move or archive the owner's buildings before erasing", "انقل بنايات المالك أو أرشفها قبل المسح."], ["permission denied: only the building owner approves", "الموافقة لمالك البناية فقط."], ["tenant has not consented to an internal evaluation", "المستأجر لم يوافق على التقييم الداخلي."], ["move-out date must be on or after the start date", "تاريخ الإخلاء يجب أن يكون في تاريخ البداية أو بعده."], ["someone else changed this evaluation; reload it", "غيّر شخص آخر هذا التقييم. أعد التحميل وحاول مجددًا."], ["unit and tenant must belong to the same company", "الوحدة والمستأجر يجب أن يتبعا الشركة نفسها."], ["only an active fixed-term lease can be renewed", "يمكن تجديد العقد الفعّال محدد المدة فقط."], ["end date is in the past; end the lease instead", "تاريخ النهاية في الماضي. استخدم إنهاء العقد بدلا من ذلك."], ["this unit already has a lease for these dates", "هذه الوحدة عليها عقد في هذه التواريخ."], ["this owner has no working login", "هذا المالك ليس لديه حساب دخول، فلن يصله الإيصال داخل التطبيق. اطبعه ليوقّع عليه."], ["this payment was cancelled", "ألغت الشركة هذه الدفعة. الإيصال لم يعد معتمدا."], ["idempotency key reused with different details", "المحاولة الأولى انحفظت بتفاصيل مختلفة. أغلق هذه النافذة وراجع السجل قبل أن تسجل مرة ثانية."], ["new dates overlap another lease on this unit", "التواريخ الجديدة تتداخل مع عقد آخر على هذه الوحدة."], ["payments are never deleted; reverse instead", "لا تُحذف الدفعات. استخدم العكس بدلا من ذلك."], ["only the administrator changes this policy", "المدير فقط يغيّر هذه السياسة."], ["identity files belong to a tenant or owner", "وثائق الهوية تخص مستأجرًا أو مالكًا."], ["the building has active or pending leases", "في البناية عقود فعّالة أو معلّقة."], ["only pending or active leases can change", "يمكن تعديل العقود الفعّالة أو المعلّقة فقط."], ["you cannot grant a right you do not hold", "لا يمكنك منح صلاحية لا تملكها."], ["only a confirmed payment can be reversed", "يمكن عكس الدفعة المؤكَّدة فقط."], ["linked record belongs to another company", "السجل المرتبط يتبع شركة أخرى."], ["write the notice (up to 500 characters)", "اكتب التنبيه (حتى 500 حرف)."], ["write a message (up to 2000 characters)", "اكتب الرسالة (حتى 2000 حرف)."], ["the unit has an active or pending lease", "على الوحدة عقد فعّال أو معلّق."], ["end the tenant's lease before archiving", "يجب إنهاء عقد المستأجر قبل الأرشفة."], ["only work in progress can be completed", "يمكن إنجاز الأعمال الجارية فقط."], ["only a pending lease can be cancelled", "يمكن إلغاء العقد المعلّق فقط."], ["no consent to keep identity documents", "لا توجد موافقة على حفظ وثائق الهوية."], ["messaging is blocked for this account", "المراسلة موقوفة لهذا الحساب."], ["end the tenant's lease before erasing", "يجب إنهاء عقد المستأجر قبل المسح."], ["terms are limited to 4000 characters", "شروط العقد حتى 4000 حرف."], ["payment date cannot be in the future", "تاريخ الدفع لا يمكن أن يكون في المستقبل."], ["nobody changes their own permissions", "لا يمكن لأحد تغيير صلاحياته بنفسه."], ["request is not waiting for approval", "الطلب ليس بانتظار الموافقة."], ["choose this month or an earlier one", "اختر هذا الشهر أو شهرًا سابقًا."], ["too many requests; try again later", "طلبات كثيرة. حاول لاحقًا."], ["too many messages; try again later", "رسائل كثيرة. حاول لاحقًا."], ["this file is already attached here", "هذا الملف مرفق هنا مسبقًا."], ["end date must be after start date", "يجب أن يكون تاريخ النهاية بعد تاريخ البداية."], ["request cannot be cancelled now", "لا يمكن إلغاء الطلب الآن."], ["start date too far in the past", "تاريخ البداية قديم جدًا."], ["offer must be between 0 and 50", "العرض بين 0 و50٪."], ["this lease is already renewed", "هذا العقد مُجدَّد مسبقًا."], ["payment date before the lease", "تاريخ الدفع قبل بداية العقد."], ["every criterion needs a score", "أعط درجة لكل معيار."], ["document to replace not found", "المستند المراد استبداله غير موجود."], ["unit is not in this building", "الوحدة ليست في هذه البناية."], ["say what should be corrected", "اكتب ما يجب تصحيحه."], ["only an active lease can end", "يمكن إنهاء العقد الفعّال فقط."], ["invalid photo count or month", "عدد الصور أو الشهر غير صحيح."], ["fee must be between 0 and 50", "النسبة بين 0 و50٪."], ["date cannot be in the future", "التاريخ لا يمكن أن يكون في المستقبل."], ["a receipt belongs to a lease", "الإيصال يجب أن يرتبط بعقد."], ["termination reason required", "اكتب سبب الإنهاء."], ["move-out date too far ahead", "تاريخ الإخلاء بعيد جدًا."], ["estimate cannot be negative", "التقدير لا يمكن أن يكون سالبًا."], ["file must be 10 MB or less", "حجم الملف يجب ألا يتجاوز 10 ميغابايت."], ["request cannot start from", "لا يمكن بدء العمل على الطلب في حالته الحالية."], ["nobody assigns themselves", "لا يمكن لأحد تعيين نفسه."], ["amount cannot be negative", "المبلغ لا يمكن أن يكون سالبًا."], ["period outside the lease", "الفترة خارج مدة العقد."], ["amount must be positive", "يجب أن يكون المبلغ أكبر من صفر."], ["cost cannot be negative", "التكلفة لا يمكن أن تكون سالبة."], ["only the administrator", "هذا الإجراء للمدير فقط."], ["text version required", "نص الموافقة مطلوب."], ["rent must be positive", "يجب أن يكون الإيجار أكبر من صفر."], ["lease has not started", "العقد لم يبدأ بعد."], ["invalid document kind", "نوع المستند غير صحيح."], ["file type not allowed", "نوع الملف غير مسموح (JPG أو PNG أو WEBP أو PDF)."], ["use archive_building", "استخدم أرشفة البناية بدل الحذف."], ["no exchange rate set", "لم يُحدَّد سعر الصرف بعد."], ["score must be 1 to 5", "الدرجة من 1 إلى 5."], ["period too far ahead", "الفترة بعيدة جدًا في المستقبل."], ["invalid signing date", "تاريخ التوقيع غير صحيح."], ["start date required", "تاريخ البداية مطلوب."], ["lease is not active", "العقد غير فعّال."], ["QR must be an image", "رمز QR يجب أن يكون صورة."], ["employee not found", "الموظف غير موجود."], ["building not found", "البناية غير موجودة."], ["payment is already", "حالة الدفعة لا تسمح بهذا الإجراء."], ["invalid lease term", "مدة العقد غير صحيحة."], ["use archive_tenant", "استخدم أرشفة المستأجر بدل الحذف."], ["request is already", "الطلب مُعالَج مسبقًا."], ["document not found", "المستند غير موجود."], ["request not found", "الطلب غير موجود."], ["payment not found", "الدفعة غير موجودة."], ["request is closed", "الطلب مغلق."], ["receipt not found", "الإيصال غير موجود."], ["expense not found", "المصروف غير موجود."], ["already_has_login", "لهذا الشخص حساب دخول مسبقًا."], ["invalid currency", "العملة غير صحيحة."], ["upload not found", "الملف المرفوع غير موجود."], ["tenant not found", "المستأجر غير موجود."], ["receipt required", "الإيصال مطلوب."], ["invalid end kind", "نوع الإنهاء غير صحيح."], ["invalid checksum", "الملف تالف. أعد اختياره."], ["amount too large", "المبلغ كبير جدًا."], ["already reversed", "معكوسة مسبقًا."], ["write the notice", "اكتب التنبيه."], ["reason required", "اكتب السبب."], ["lease not found", "العقد غير موجود."], ["owner not found", "المالك غير موجود."], ["username_taken", "اسم المستخدم مستخدم من قبل."], ["unit not found", "الوحدة غير موجودة."], ["invalid period", "الفترة غير صحيحة."], ["not signed in", "انتهت الجلسة. سجّل الدخول مرة أخرى."], ["email_taken", "البريد الإلكتروني مستخدم من قبل."], ["not found", "غير موجود."], ["unknown", "قيمة غير معروفة."], ["choose", "اختر قيمة صحيحة."]];
   /* Accounting refusals (migration 20261226000100) */
   // double-entry ledger (migration 20261227000100); put before the shorter generic prefixes so they win
   SRV_AR = [
     ["a built-in account cannot be switched off", "لا يمكن إيقاف حساب أساسي في الدليل."],
-    ["a cash count cannot be edited; count again", "لا يُعدَّل الجرد النقدي؛ سجّل جردًا جديدًا."],
-    ["a cash count in this month shows a difference; fix it or have the administrator accept it", "في هذا الشهر جرد نقدي فيه فرق؛ صحّحه أو ليعتمده المدير."],
+    ["a cash count cannot be edited; count again", "لا يُعدَّل جرد المال؛ سجّل جردًا جديدًا."],
+    ["a cash count in this month shows a difference; fix it or have the administrator accept it", "في هذا الشهر جرد فيه فرق؛ صحّحه أو ليعتمده المدير."],
     ["a journal entry needs at least two lines", "القيد يحتاج سطرين على الأقل."],
     ["a lease is only set when the tenant pays", "يُحدَّد العقد فقط عندما يتحمل المستأجر المصروف."],
     ["a refund cannot be more than the tenant", "المبلغ المُرجَع لا يمكن أن يتجاوز ما دفعه المستأجر."],
     ["a reversal cannot be reversed; post a new entry", "لا يُعكس قيد عكسي؛ سجّل قيدًا جديدًا."],
     ["account not found", "الحساب غير موجود."],
-    ["cash counts are never deleted", "لا يُحذف الجرد النقدي."],
+    ["cash counts are never deleted", "لا يُحذف جرد المال."],
     ["debits and credits must be equal", "يجب أن يتساوى المدين والدائن."],
     ["each line has either a debit or a credit", "كل سطر إما مدين أو دائن."],
     ["enter the counted amount", "أدخل المبلغ المعدود."],
@@ -101,7 +102,7 @@
     ["unbalanced journal entry", "القيد غير متوازن."],
     ["void or reverse the original record instead", "ألغ أو اعكس السجل الأصلي بدلا من ذلك."],
     ["write the account name", "اكتب اسم الحساب."],
-    ["choose a cash or bank account", "اختر حساب نقد أو مصرف."],
+    ["choose a cash or bank account", "اختر الكاش أو الماستر كارد / تحويل."],
     ["choose revenue or expense", "اختر إيراد أو مصروف."],
     ["choose who pays this expense", "اختر من يتحمل هذا المصروف."],
     ["choose how advance payments are treated", "اختر طريقة معاملة الدفعات المقدمة."],
@@ -390,7 +391,7 @@
     docs.filter(function (d) { return d.status === 'ready'; }).forEach(function (d) {
       LV.docs[d.id] = d;
       var doc = { id: d.id, kind: d.kind === 'identity' ? 'id' : d.kind === 'contract' ? 'contract' : 'other', name: d.file_name, date: day(d.created_at), by: who(d.uploaded_by), ver: d.version, path: d.path, mime: d.mime_type };
-      if (d.lease_id) doc.l = d.lease_id;
+      if (d.lease_id) doc.l = d.lease_id; if (d.kind === 'finance_doc' || d.kind === 'invoice') doc.keep = 1;   // kept with the entry it proves
       var x = d.tenant_id ? TN(d.tenant_id) : d.owner_id ? O(d.owner_id) : d.building_id && !d.unit_id && !d.payment_id && !d.maintenance_id ? B(d.building_id) : null;
       if (!x && d.lease_id) { var l = L(d.lease_id); x = l && TN(l.t); }
       if (x && d.kind !== 'receipt' && d.kind !== 'building_photo' && d.kind !== 'maintenance_photo' && d.kind !== 'payment_qr') x.docs.push(doc);
@@ -442,6 +443,7 @@
       }
     }
     if (me.kind === 'admin' || /e/.test((me.permissions || {}).visibility || '')) await LV.visCount();
+    if (me.kind === 'admin' && LV.swept !== TODAY) { LV.swept = TODAY; sweep(); }   // files deleted elsewhere, or whose time came since
     if (lim) LV.masked({ buildings: blds, units: units, tenants: tens, leases: leases, payments: pays, states: await rpcAll('seen_rent_states') });
     S.user = { role: me.kind, id: me.kind === 'staff' ? me.employee_id : me.kind === 'owner' ? me.owner_id : me.kind === 'tenant' ? me.tenant_id : null };
     if (me.consents && me.consents.gate_open) S.cons[ukey()] = 1; else delete S.cons[ukey()];
@@ -649,17 +651,32 @@
     try { await fn('accounts', { action: 'create', kind: kind, link_id: linkId, username: v('xu').toLowerCase(), password: document.getElementById('f_xp') ? document.getElementById('f_xp').value : '', contact_email: email || null }); return null; }
     catch (e) { return lt('acc_part') + errMsg(e); }
   }
+  /* The papers chosen in the form of a new tenant or owner. The person is already saved: a file that fails is named, and can be sent again from their page. */
+  async function sendDocs(tenant, owner, lease) {
+    var bad = [], why = '', i, id = files('di'), co = files('dc');
+    if (v('tcd')) { try { await rpc('record_consent', { p_purpose: 'identity_documents', p_granted: true, p_text_version: TEXT_VERSION, p_tenant: tenant, p_owner: owner }); } catch (e) { why = errMsg(e); } }
+    if (tenant && !v('tl')) co = [];   // the field is closed: a contract belongs to a lease
+    var send = async function (f, kind, ent, to) { try { if (!to) throw new Error(''); await upload(f, kind, ent, to); } catch (e) { bad.push(f.n); if (!why && e.message) why = errMsg(e); } };
+    for (i = 0; i < id.length; i++) await send(id[i], 'identity', tenant ? 'tenant' : 'owner', tenant || owner);
+    for (i = 0; i < co.length; i++) await send(co[i], tenant ? 'contract' : 'owner_doc', tenant ? 'lease' : 'owner', tenant ? lease : owner);
+    return bad.length ? tf('nd_part', { n: bad.join('، ') }) + (why ? ' ' + why : '') : why;
+  }
+  /* Deleted files are taken out of the storage by the server; the app only says that there may be some. Never waits, never disturbs. */
+  function sweep() { fn('purge-files', {}).catch(function () { }); }
+  delDocDo = function (d) {
+    var r = v('ddr') || 'deleted in the app';
+    setTimeout(function () { run(async function () { await rpc('delete_document', { p_doc: d.id, p_reason: r }); sweep(); return { ok: t('doc_deleted') }; }); }, 0);
+  };
   viaSheet('add-owner', async function () {
-    var e = ownerCheck(null); if (e) return { err: e }; if (!v('tcd')) return { err: t('need_docs_paper') };
-    var ae = accCheck('o', null, v('oe').toLowerCase()); if (ae) return { err: ae };
-    var o = await ins('owners', { full_name: v('on'), full_name_ar: v('oa') || null, phone: phoneE164(v('op')), phone2: phoneE164(v('op2')), email: v('oe').toLowerCase() || null });
-    await rpc('record_consent', { p_purpose: 'identity_documents', p_granted: true, p_text_version: TEXT_VERSION, p_tenant: null, p_owner: o.id });
-    var am = await makeAccount('owner', o.id, o.email);
+    var e = ownerCheck(null) || newDocsCheck(); if (e) return { err: e };
+    var ae = accCheck('o', null, v('oe').toLowerCase()); if (ae) return { err: ae }; var n = nameV('on', 'oa');
+    var o = await ins('owners', { full_name: n.en, full_name_ar: n.ar || null, phone: phoneE164(v('op')), phone2: phoneE164(v('op2')), email: v('oe').toLowerCase() || null });
+    var am = await sendDocs(null, o.id, null), aw = await makeAccount('owner', o.id, o.email); if (aw) am = (am ? am + ' · ' : '') + aw;
     return { ok: am || t('saved'), tone: am ? 'bad' : 'ok', after: function () { S.tab.owner = undefined; go('owner', o.id); } };
   });
   viaSheet('edit-owner', async function (d) {
-    var o = O(d.id), e = ownerCheck(o); if (e) return { err: e };
-    await upd('owners', d.id, { full_name: v('on'), full_name_ar: v('oa') || null, phone: phoneE164(v('op')), phone2: phoneE164(v('op2')), email: v('oe').toLowerCase() || null });
+    var o = O(d.id), e = ownerCheck(o); if (e) return { err: e }; var n = nameV('on', 'oa');
+    await upd('owners', d.id, { full_name: n.en, full_name_ar: n.ar || null, phone: phoneE164(v('op')), phone2: phoneE164(v('op2')), email: v('oe').toLowerCase() || null });
     return { ok: t('saved') };
   });
 
@@ -675,11 +692,11 @@
   areaDrop = function (g, d) { setTimeout(function () { run(async function () { try { await rpc('remove_area', { p_id: GV[g][2][d][2] }); } catch (e) { if (e.code === '23503') return { err: t('ar_busy') }; throw e; } return { ok: t('saved') }; }); }, 0); };
   function bldgRow() {
     var loc = v('bl').split('|'), G = GV[+loc[0]] || GV[0], dist = G[2][+loc[1]] || G[2][0];
-    return { name: v('bn'), name_ar: v('ba') || v('bn'), city: G[0], district: dist[0], address: v('bae') || v('baa') || '', address_ar: v('baa') || null, owner_id: v('bo') || null, amenities: amenVal(), property_type: ptRead().ty || null };
+    var n = nameV('bn', 'ba') || { en: '', ar: '' }; return { name: n.en, name_ar: n.ar || n.en, city: G[0], district: dist[0], address: v('bae') || v('baa') || '', address_ar: v('baa') || null, owner_id: v('bo') || null, amenities: amenVal(), property_type: ptRead().ty || null };
   }
   viaSheet('add-building', async function () {
-    var n = v('bn'), f = Math.round(num('bf')), p = Math.round(num('bp')), r = num('br');
-    if (!n) return { err: t('need_fields') }; if (f < 1 || f > 40 || p < 1 || p > 12) return { err: t('bad_units') }; if (r <= 0) return { err: t('bad_amount') };
+    var n = nameV('bn', 'ba'), f = Math.round(num('bf')), p = Math.round(num('bp')), r = num('br');
+    if (!n) return { err: t('need_name') }; if (f < 1 || f > 40 || p < 1 || p > 12) return { err: t('bad_units') }; if (r <= 0) return { err: t('bad_amount') };
     var b = bldgRow(), addrAr = b.address_ar; delete b.address_ar; b.floors = f; b.default_rent = r; b.currency = v('bc');
     var us = []; for (var i = 1; i <= f; i++) for (var k = 0; k < p; k++) us.push({ label: i + String.fromCharCode(65 + k), floor: i, bedrooms: isCom(b.property_type) ? 0 : 2, bathrooms: 1, area_m2: 100 });
     var id = await rpc('create_building_with_units', { p_building: b, p_units: us });
@@ -688,7 +705,7 @@
     return { ok: tf('bldg_added', { n: f * p }), after: function () { go('building', id); } };
   });
   viaSheet('edit-building', async function (d) {
-    if (!v('bn')) return { err: t('need_fields') };
+    if (!nameV('bn', 'ba')) return { err: t('need_name') };
     var row = bldgRow(); if (!can('money_rules', 'e')) delete row.owner_id;
     await upd('buildings', d.id, row); return { ok: t('saved') };
   });
@@ -717,22 +734,22 @@
     return { p_tenant: tenantId, p_unit: v('lu'), p_start: s, p_term: dur, p_end: dur === 'custom' ? v('le2') : null, p_rent: num('lr'), p_currency: v('lcur'), p_due_day: Math.max(1, Math.min(28, num('ld') || 1)) };
   }
   viaSheet('add-tenant', async function () {
-    var n = v('tn'), p = v('tp'), e = v('te').toLowerCase();
-    if (!n || !p) return { err: t('need_fields') }; if (!okPhone(p)) return { err: t('bad_phone') }; if (e && !okEmail(e)) return { err: t('bad_email') };
-    if (!v('tcd')) return { err: t('need_docs_paper') };
+    var n = nameV('tn', 'ta'), p = v('tp'), e = v('te').toLowerCase();
+    if (!n) return { err: t('need_name') }; if (!p) return { err: t('need_fields') }; if (!okPhone(p)) return { err: t('bad_phone') }; if (e && !okEmail(e)) return { err: t('bad_email') };
+    var de = newDocsCheck(); if (de) return { err: de };
     var ae = accCheck('t', null, e); if (ae) return { err: ae };
     var la = v('tl') ? leaseArgs(null) : null; if (typeof la === 'string') return { err: la };
-    var x = await ins('tenants', { full_name: n, full_name_ar: v('ta') || null, phone: phoneE164(p), phone2: phoneE164(v('tp2')), email: e || null });
-    await rpc('record_consent', { p_purpose: 'identity_documents', p_granted: true, p_text_version: TEXT_VERSION, p_tenant: x.id, p_owner: null });
+    var x = await ins('tenants', { full_name: n.en, full_name_ar: n.ar || null, phone: phoneE164(p), phone2: phoneE164(v('tp2')), email: e || null });
     if (v('tno')) await ins('internal_notes', { tenant_id: x.id, note: v('tno') });
-    var warn = '';
-    if (la) { la.p_tenant = x.id; try { var nl = await rpc('create_lease', la); if (v('lt')) await rpc('set_lease_terms', { p_lease: nl.id, p_terms: v('lt') }); } catch (le) { warn = errMsg(le); } }
+    var warn = '', nl = null;
+    if (la) { la.p_tenant = x.id; try { nl = await rpc('create_lease', la); if (v('lt')) await rpc('set_lease_terms', { p_lease: nl.id, p_terms: v('lt') }); } catch (le) { warn = errMsg(le); } }
+    var dw = await sendDocs(x.id, null, nl && nl.id); if (dw) warn = (warn ? warn + ' · ' : '') + dw;
     var am = await makeAccount('tenant', x.id, x.email); if (am) warn = (warn ? warn + ' · ' : '') + am;
     return { ok: warn || t('saved'), tone: warn ? 'bad' : 'ok', after: function () { S.tab.tenant = undefined; go('tenant', x.id); } };
   });
   viaSheet('edit-tenant', async function (d) {
-    var n = v('tn'), p = v('tp'), e = v('te').toLowerCase(); if (!n || !p) return { err: t('need_fields') }; if (!okPhone(p)) return { err: t('bad_phone') }; if (e && !okEmail(e)) return { err: t('bad_email') };
-    await upd('tenants', d.id, { full_name: n, full_name_ar: v('ta') || null, phone: phoneE164(p), phone2: phoneE164(v('tp2')), email: e || null }); return { ok: t('saved') };
+    var n = nameV('tn', 'ta'), p = v('tp'), e = v('te').toLowerCase(); if (!n) return { err: t('need_name') }; if (!p) return { err: t('need_fields') }; if (!okPhone(p)) return { err: t('bad_phone') }; if (e && !okEmail(e)) return { err: t('bad_email') };
+    await upd('tenants', d.id, { full_name: n.en, full_name_ar: n.ar || null, phone: phoneE164(p), phone2: phoneE164(v('tp2')), email: e || null }); return { ok: t('saved') };
   });
   viaSheet('new-lease', async function (d) {
     var tid = d.t || v('lx'); if (!tid) return { err: t('need_tenant') };
@@ -911,7 +928,7 @@
       e.stopImmediatePropagation();
       var purpose = a === 'docs' ? 'identity_documents' : a === 'push' ? 'push' : null, want = el.checked;
       if (!purpose) return;
-      var doIt = function () { run(async function () { await rpc('record_consent', { p_purpose: purpose, p_granted: want, p_text_version: TEXT_VERSION, p_tenant: null, p_owner: null }); return { ok: want ? t('saved') : t(a === 'docs' ? 'cons_docs_off' : 'saved'), tone: want ? 'ok' : 'info' }; }); };
+      var doIt = function () { run(async function () { await rpc('record_consent', { p_purpose: purpose, p_granted: want, p_text_version: TEXT_VERSION, p_tenant: null, p_owner: null }); if (a === 'docs' && !want) sweep(); return { ok: want ? t('saved') : t(a === 'docs' ? 'cons_docs_off' : 'saved'), tone: want ? 'ok' : 'info' }; }); };
       if (purpose === 'identity_documents' && !want) { el.checked = true; ask(t('docs_off_t'), t('docs_off_p'), t('withdraw'), function () { setTimeout(doIt, 0); }, 'bad'); return; }
       doIt(); return;
     }
@@ -949,7 +966,7 @@
   A['close-req'] = resolveReq; A['resolve-rpt'] = resolveReq;
   A.erase = function (d) {
     if (!can('erase', 'e')) { toast(t('noperm'), 'bad'); return 'keep'; }
-    ask(t('erase_t'), t('erase_confirm'), t('erase_btn'), function () { setTimeout(function () { run(async function () { await rpc('erase_tenant', { p_tenant: d.id }); return { ok: t('erased'), after: function () { S.stack = []; navTo('tenants'); } }; }); }, 0); }, 'bad');
+    ask(t('erase_t'), t('erase_confirm'), t('erase_btn'), function () { setTimeout(function () { run(async function () { await rpc('erase_tenant', { p_tenant: d.id }); sweep(); return { ok: t('erased'), after: function () { S.stack = []; navTo('tenants'); } }; }); }, 0); }, 'bad');
     return 'keep';
   };
 
@@ -1024,18 +1041,18 @@
       return rpc('set_employee_permission', { p_employee: empId, p_module: z[0], p_view: !!(o.v || o.e || o.c), p_edit: !!o.e, p_create: !!o.c }); }));
   }
   viaSheet('add-emp', async function () {
-    var n = v('en'), e = v('ee').toLowerCase(); if (!n || !e) return { err: t('need_fields') }; if (!okEmail(e)) return { err: t('bad_email') };
+    var n = nameV('en', 'ea'), e = v('ee').toLowerCase(); if (!n) return { err: t('need_name') }; if (!e) return { err: t('need_fields') }; if (!okEmail(e)) return { err: t('bad_email') };
     if (D.employees.some(function (z) { return z.email === e; })) return { err: t('dup_email') }; if (v('ep') && !okPhone(v('ep'))) return { err: t('bad_phone') };
     var ae = accCheck('e', null, e); if (ae) return { err: ae };
-    var x = await rpc('save_employee', { p_id: null, p_full_name: n, p_full_name_ar: v('ea') || null, p_title: v('et') || v('eta') || null, p_phone: phoneE164(v('ep')), p_email: e, p_all_buildings: false, p_active: true });
+    var x = await rpc('save_employee', { p_id: null, p_full_name: n.en, p_full_name_ar: n.ar || null, p_title: v('et') || v('eta') || null, p_title_ar: v('eta'), p_phone: phoneE164(v('ep')), p_email: e, p_all_buildings: false, p_active: true });
     if (v('etp') && can('staff_rights', 'e')) { var perm = P(TPL[v('etp')]); for (var m in perm) for (var a in perm[m]) if (!grantable(m, a)) delete perm[m][a]; await grantAll(x.id, perm); }
     var am = await makeAccount('staff', x.id, e);
     return { ok: am || t('saved'), tone: am ? 'bad' : 'ok', after: function () { go('employee', x.id); } };
   });
   viaSheet('edit-emp', async function (d) {
-    var x = E(d.id), n = v('en'), e = v('ee').toLowerCase(); if (!n || !okEmail(e)) return { err: t('need_fields') };
+    var x = E(d.id), n = nameV('en', 'ea'), e = v('ee').toLowerCase(); if (!n) return { err: t('need_name') }; if (!okEmail(e)) return { err: t('need_fields') };
     if (D.employees.some(function (z) { return z !== x && z.email === e; })) return { err: t('dup_email') }; if (v('ep') && !okPhone(v('ep'))) return { err: t('bad_phone') };
-    await rpc('save_employee', { p_id: x.id, p_full_name: n, p_full_name_ar: v('ea') || null, p_title: v('et') || v('eta') || null, p_phone: phoneE164(v('ep')), p_email: e, p_all_buildings: !!x.allB, p_active: x.on !== false });
+    await rpc('save_employee', { p_id: x.id, p_full_name: n.en, p_full_name_ar: n.ar || null, p_title: v('et') || v('eta') || null, p_title_ar: v('eta'), p_phone: phoneE164(v('ep')), p_email: e, p_all_buildings: !!x.allB, p_active: x.on !== false });
     return { ok: t('saved') };
   });
   A['perm-all'] = function (d) {
@@ -1070,7 +1087,7 @@
   A['erase-owner'] = function (d) {
     if (!can('erase', 'e')) { toast(t('noperm'), 'bad'); return 'keep'; }
     if (D.buildings.some(function (b) { return b.ownerId === d.id; })) { toast(t('erase_o_blds'), 'bad'); return 'keep'; }
-    ask(t('erase_ot'), t('erase_confirm'), t('erase_btn'), function () { setTimeout(function () { run(async function () { await rpc('erase_owner', { p_owner: d.id }); return { ok: t('erased'), after: function () { S.stack = []; navTo('owners'); } }; }); }, 0); }, 'bad');
+    ask(t('erase_ot'), t('erase_confirm'), t('erase_btn'), function () { setTimeout(function () { run(async function () { await rpc('erase_owner', { p_owner: d.id }); sweep(); return { ok: t('erased'), after: function () { S.stack = []; navTo('owners'); } }; }); }, 0); }, 'bad');
     return 'keep';
   };
   /* ---------- Reports: totals computed by the tested server function (report_finance), shown above the screen's own estimate ---------- */

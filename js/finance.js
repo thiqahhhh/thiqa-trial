@@ -20,7 +20,7 @@
     fn_dash: ['Overview', 'نظرة عامة'], fn_bldgs: ['Buildings', 'البنايات'], fn_periods: ['Months', 'الأشهر'], fn_reports: ['Reports', 'التقارير'], fn_cats: ['Categories', 'الفئات'],
     fn_charged: ['Rent due', 'الإيجار المستحق'], fn_collected: ['Collected', 'المحصّل'], fn_colpct: ['Collection rate', 'نسبة التحصيل'], fn_other: ['Other revenue', 'إيرادات أخرى'],
     fn_expenses: ['Expenses', 'المصاريف'], fn_commission: ['Thiqa commission', 'عمولة ثقة'], fn_owners: ['Owners\' share', 'حصة المالكين'], fn_paid_owners: ['Paid to owners', 'المدفوع للمالكين'],
-    fn_debts: ['Tenant debts', 'ديون المستأجرين'], fn_credit: ['Paid in advance', 'مدفوع مقدمًا'], fn_cash: ['Cash held', 'النقد المحتفظ به'], fn_due_owner: ['Due to owners', 'المستحق للمالكين'],
+    fn_debts: ['Tenant debts', 'ديون المستأجرين'], fn_credit: ['Paid in advance', 'مدفوع مقدمًا'], fn_cash: ['Money held', 'المال المحتفظ به'], fn_due_owner: ['Due to owners', 'المستحق للمالكين'],
     fn_due_company: ['Commission not yet taken', 'عمولة لم تُسحب بعد'], fn_occ: ['Occupancy', 'نسبة الإشغال'], fn_by_month: ['By month', 'حسب الشهر'], fn_by_bldg: ['By building', 'حسب البناية'],
     fn_top: ['Most profitable buildings (commission)', 'أكثر البنايات ربحًا (العمولة)'], fn_late: ['Buildings with the most arrears', 'البنايات الأعلى بالمتأخرات'],
     fn_cur_note: ['Amounts in {c}. Buildings in the other currency are converted at each month\'s closing exchange rate.', 'المبالغ بعملة {c}. تُحوَّل البنايات بالعملة الأخرى بسعر صرف نهاية كل شهر.'],
@@ -37,7 +37,7 @@
     f_owners: ['collected {a} + other revenue {r} − expenses {e} − commission {c} = {o}', 'المحصّل {a} + الإيرادات الأخرى {r} − المصاريف {e} − العمولة {c} = {o}'],
     fn_owner: ['Owner', 'المالك'], fn_pct: ['Share', 'الحصة'], fn_opening: ['Opening', 'الرصيد السابق'], fn_part: ['This month\'s share', 'حصة هذا الشهر'], fn_paid_out: ['Paid out', 'المدفوع له'],
     fn_received: ['Received from him', 'المستلم منه'], fn_adjusted: ['Corrections', 'التسويات'], fn_closing: ['Balance due', 'الرصيد المستحق'],
-    fn_balances: ['Balances at month end', 'الأرصدة في نهاية الشهر'], fn_cash_open: ['Cash at start', 'النقد في البداية'], fn_cash_close: ['Cash at end', 'النقد في النهاية'],
+    fn_balances: ['Balances at month end', 'الأرصدة في نهاية الشهر'], fn_cash_open: ['Money at start', 'المال في البداية'], fn_cash_close: ['Money at end', 'المال في النهاية'],
     fn_company_bal: ['Thiqa commission not yet taken', 'عمولة ثقة غير المسحوبة'], fn_unrec: ['Unexplained difference', 'فرق غير مفسَّر'], fn_unrec_h: ['Cash should equal what is due to the owners plus the commission not yet taken. A difference usually means an opening balance is missing.', 'يجب أن يساوي النقد المستحق للمالكين زائد العمولة غير المسحوبة. الفرق يعني غالبًا أن رصيدًا افتتاحيًا ناقص.'],
     fn_debtors: ['Tenants owing', 'مستأجرون عليهم دين'], fn_manual: ['Includes balances entered by hand', 'يتضمن أرصدة مُدخلة يدويًا'], fn_frozen: ['Closed statement, version {v}', 'كشف مغلق، النسخة {v}'],
     fn_live: ['Calculated from the records now', 'محسوب من السجلات الآن'], fn_before: ['Before the first record of this building', 'قبل أول سجل لهذه البناية'],
@@ -55,7 +55,7 @@
     fn_reason: ['Reason', 'السبب'], fn_all: ['All', 'الكل'], fn_none: ['No records in this period.', 'لا توجد سجلات في هذه الفترة.'], fn_search: ['Search records', 'بحث في السجلات'],
     k_revenue: ['Other revenue', 'إيراد إضافي'], k_expense: ['Expense', 'مصروف'], k_owner_payout: ['Paid to owner', 'دفعة للمالك'], k_owner_receipt: ['Received from owner', 'مبلغ مستلم من المالك'],
     k_commission_transfer: ['Commission taken by Thiqa', 'سحب عمولة ثقة'], k_tenant_refund: ['Refund to tenant', 'إرجاع مبلغ للمستأجر'], k_tenant_adjustment: ['Debt reduction for tenant', 'تخفيض دين مستأجر'],
-    k_owner_adjustment: ['Owner balance correction', 'تسوية رصيد المالك'], k_opening_cash: ['Opening cash balance', 'رصيد نقدي افتتاحي'], k_opening_owner: ['Opening balance due to owner', 'رصيد افتتاحي مستحق للمالك'],
+    k_owner_adjustment: ['Owner balance correction', 'تسوية رصيد المالك'], k_opening_cash: ['Opening money balance', 'رصيد مال افتتاحي'], k_opening_owner: ['Opening balance due to owner', 'رصيد افتتاحي مستحق للمالك'],
     k_opening_company: ['Opening commission balance', 'رصيد عمولة افتتاحي'], k_opening_debt: ['Opening tenant debt', 'دين افتتاحي على مستأجر'],
     kh_opening: ['Opening balances are for money that existed before this system. They are marked as entered by hand on every statement. Enter only real figures.', 'الأرصدة الافتتاحية للمبالغ الموجودة قبل هذا النظام، وتظهر في كل كشف على أنها مُدخلة يدويًا. أدخل أرقامًا حقيقية فقط.'],
     fn_close: ['Close', 'إغلاق'], fn_review: ['Review', 'مراجعة'], fn_reopen: ['Reopen', 'إعادة فتح'], fn_close_q: ['Close {m}? The statement of every building is saved and records dated in this month are refused until the administrator reopens it.', 'إغلاق {m}؟ يُحفظ كشف كل بناية وتُرفض السجلات المؤرخة في هذا الشهر حتى يعيد المدير فتحه.'],
@@ -64,7 +64,7 @@
     fn_closed_ok: ['Month closed.', 'أُغلق الشهر.'], fn_saved: ['Saved.', 'تم الحفظ.'],
     fn_rtype: ['Report', 'التقرير'], r_bm: ['Monthly building statement', 'الكشف الشهري للبناية'], r_by: ['Building statement by month', 'كشف البناية حسب الأشهر'], r_own: ['Owner statement', 'كشف حساب المالك'],
     r_ten: ['Tenant statement', 'كشف حساب المستأجر'], r_com: ['Commission report', 'تقرير العمولات'], r_arr: ['Arrears report', 'تقرير المتأخرات'], r_exp: ['Expense report', 'تقرير المصاريف'],
-    r_cash: ['Buildings: cash movements', 'حركة نقد البنايات'], r_co: ['Company totals by building', 'مجاميع الشركة حسب البناية'], fn_run: ['Show', 'عرض'], fn_csv: ['CSV', 'CSV'], fn_xlsx: ['Excel', 'Excel'], fn_pdf: ['PDF / print', 'PDF / طباعة'],
+    r_cash: ['Buildings: money movements', 'حركة أموال البنايات'], r_co: ['Company totals by building', 'مجاميع الشركة حسب البناية'], fn_run: ['Show', 'عرض'], fn_csv: ['CSV', 'CSV'], fn_xlsx: ['Excel', 'Excel'], fn_pdf: ['PDF / print', 'PDF / طباعة'],
     fn_pick: ['Choose', 'اختر'], fn_building: ['Building', 'البناية'], fn_all_b: ['All buildings', 'كل البنايات'], fn_unit: ['Unit', 'الوحدة'], fn_days: ['Days late', 'أيام التأخير'],
     fn_months_n: ['Months', 'الأشهر'], fn_oldest: ['Oldest due', 'أقدم استحقاق'], fn_last_pay: ['Last payment', 'آخر دفعة'], fn_debt: ['Debt', 'الدين'], fn_in: ['In', 'داخل'], fn_out: ['Out', 'خارج'],
     fn_debit: ['Due', 'مستحق'], fn_credit2: ['Paid', 'مدفوع'], fn_running: ['Balance', 'الرصيد'], fn_generated: ['Generated {d} from the Thiqa server', 'أُنشئ في {d} من خادم ثقة'],
@@ -146,14 +146,20 @@
     return usd ? num0 : num0 + (ar() ? ' د.ع' : ' IQD');
   }
   function plain(v, cur) { return fc(v, cur).replace(/<[^>]+>/g, ''); }
-  var ACC_AR = { 'Company cash box': 'صندوق الشركة', 'Company bank accounts': 'حسابات الشركة البنكية', 'Company e-wallets': 'محافظ الشركة الإلكترونية', "Owners' money: cash box": 'أموال الملاك: الصندوق', "Owners' money: bank": 'أموال الملاك: البنك', "Owners' money: e-wallets": 'أموال الملاك: المحافظ الإلكترونية' };
-  function accAr(x) { var a = (LV.fin.coa || []).find(function (z) { return z.name === x; }); return a ? a.name_ar || a.name : ACC_AR[x] || x; }
+  // Names of the built-in money accounts. The names used before "cash" and "Mastercard / transfer" stay in the text of entries written then; they are shown with today's names.
+  var ACC_NOW = { 'Company cash box': 'Company: cash', 'Company bank accounts': 'Company: Mastercard / transfer', "Owners' money: cash box": "Owners' money: cash", "Owners' money: bank": "Owners' money: Mastercard / transfer" };
+  var ACC_AR = { 'Company: cash': 'الشركة: الكاش', 'Company: Mastercard / transfer': 'الشركة: الماستر كارد / تحويل', 'Company e-wallets': 'محافظ الشركة الإلكترونية', "Owners' money: cash": 'أموال الملاك: الكاش', "Owners' money: Mastercard / transfer": 'أموال الملاك: الماستر كارد / تحويل', "Owners' money: e-wallets": 'أموال الملاك: المحافظ الإلكترونية' };
+  var XFER = /^((?:Reversal of JV-[\d-]+: )?)Transfer from (.+?) to ([^:]+(?:: (?:cash box|cash|bank|Mastercard \/ transfer|e-wallets))?)(?:: (.*))?$/;
+  function accAr(x) { x = ACC_NOW[x] || x; if (!ar()) return x; var a = (LV.fin.coa || []).find(function (z) { return z.name === x; }); return a ? a.name_ar || a.name : ACC_AR[x] || x; }
   function methAr(x) { return T['m_' + x] ? t('m_' + x) : x; }
   function plainTxt(x) { return x.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'"); }
   function jdesc(x) {
     var m; x = String(x == null ? '' : x);
     if ((m = /^(.*) \(([a-z0-9_]+), (owner|tenant|company)\)$/.exec(x))) return jdesc(m[1]) + ' (' + plainTxt(catName(m[2])) + ' · ' + t('pw_' + m[3]) + ')';
-    if (!ar()) return x;
+    if (!ar()) {
+      if ((m = XFER.exec(x))) return m[1] + 'Transfer from ' + accAr(m[2]) + ' to ' + accAr(m[3]) + (m[4] ? ': ' + m[4] : '');
+      return x.replace(/^((?:Reversal of JV-[\d-]+: )?Rent received \()(\w+)(?=\) for \d{4}-\d\d)/, function (z, a, b) { return a + methAr(b); });
+    }
     if ((m = /^Maintenance: (.*)$/.exec(x))) return 'صيانة: ' + m[1];
     if ((m = /^Owner share (\d{4}-\d\d)(?: \(([\d.]+)%\))?$/.exec(x))) return 'حصة المالك عن ' + fmo(m[1]) + (m[2] ? ' (' + n(m[2]) + '%)' : '');
     if ((m = /^Paid: (.*)$/.exec(x))) return 'دفع: ' + jdesc(m[1]);
@@ -163,7 +169,7 @@
     if ((m = /^Month end (\d{4}-\d\d):/.exec(x))) return 'إقفال ' + fmo(m[1]) + ': العمولة والدفعات المقدمة وحصص المالكين';
     if ((m = /^Reversal of (JV-[\d-]+)(?:: (.*))?$/.exec(x))) return 'عكس القيد ' + m[1] + (m[2] ? ': ' + m[2].replace(/^month reopened: /, 'إعادة فتح الشهر: ').replace(/^payment reversed$/, 'إلغاء دفعة').replace(/^expense reversed$/, 'إلغاء مصروف').replace(/^voided$/, 'إلغاء السجل') : '');
     if ((m = /^Payment of (JV-[\d-]+): (.*)$/.exec(x))) return 'تسوية المستحق ' + m[1] + ': ' + jdesc(m[2]);
-    if ((m = /^Transfer from (.+?) to ([^:]+(?:: (?:cash box|bank|e-wallets))?)(?:: (.*))?$/.exec(x))) return 'تحويل من ' + accAr(m[1]) + ' إلى ' + accAr(m[2]) + (m[3] ? ': ' + m[3] : '');
+    if ((m = XFER.exec(x))) return 'تحويل من ' + accAr(m[2]) + ' إلى ' + accAr(m[3]) + (m[4] ? ': ' + m[4] : '');
     return x;
   }
   // the server names people and buildings once; in Arabic the Arabic name is shown when it is known here (and only when the name is not shared by two)
@@ -666,7 +672,7 @@
     var known = [['rg_daily', ['cb', 'jb', 'jr', 'open', 'docs', 'rec']], ['rg_bld', ['co', 'bm', 'by', 'own', 'ten', 'arr', 'aging', 'sched', 'com', 'exp', 'cash']], ['rg_fin', ['is', 'bs', 'cfs', 'tb', 'gl', 'ap']]], have = ['co', 'bm', 'by', 'own', 'ten', 'com', 'arr', 'exp', 'cash'].concat(LV.fin.repTypes).filter(function (k) { return LV.fin.repOk(k) && (!LV.fin.simple() || k === rf.ty || ['cb', 'open', 'docs', 'co', 'bm', 'by', 'own', 'ten', 'arr', 'com', 'exp', 'cash', 'sched'].indexOf(k) >= 0); }); // the server refuses the others for this person; they are not offered
     var types = '<label class="fl inline"><span>' + t('fn_rtype') + '</span><select data-frep="ty">' + known.map(function (g) { return '<optgroup label="' + esc(t(g[0])) + '">' + g[1].filter(function (k) { return have.indexOf(k) >= 0; }).map(function (k) { return '<option value="' + k + '"' + (k === rf.ty ? ' selected' : '') + '>' + t('r_' + k) + '</option>'; }).join('') + '</optgroup>'; }).join('') + '</select></label>';
     var sel = function (key, opts, label) { return '<label class="fl inline"><span>' + label + '</span>' + (opts.length > 6 || 'blo'.indexOf(key) >= 0 ? pickW : String)('<select data-frep="' + key + '">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === rf[key] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>') + '</label>'; };
-    var h = rangeBar() + '<div class="tb fin-rq">' + types;
+    var h = rangeBar() + '<div class="tb fin-rq">' + (LV.fin.simple() ? '' : types); // the simple view chooses the report from its list
     if (['bm', 'by', 'arr', 'cash', 'co', 'com', 'exp'].concat(LV.fin.repBld).indexOf(rf.ty) >= 0) h += sel('b', bo, t('fn_building'));
     if (LV.fin.repFilters) h += LV.fin.repFilters(rf, sel, lo);
     if (rf.ty === 'own') h += sel('o', oo, t('fn_owner'));

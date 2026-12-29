@@ -550,3 +550,4 @@ input[type=date],input[type=month],input[type=time]{-webkit-appearance:none;appe
 input::-webkit-date-and-time-value{direction:ltr;text-align:start;min-height:1.4em}[dir=rtl] input::-webkit-date-and-time-value{text-align:right}
 .sh_b{overflow-x:hidden;overscroll-behavior:contain}
 select:disabled{opacity:.6}
+.consbox>p:first-child{margin-top:10px}

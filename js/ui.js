@@ -202,6 +202,20 @@ function num(id) { var x = parseFloat(latin(v(id)).replace(/,/g, '')); return is
 function grp(s) { s = latin(s).replace(/[^\d.]/g, ''); var i = s.indexOf('.'), a = i < 0 ? s : s.slice(0, i), b = i < 0 ? '' : '.' + s.slice(i + 1).replace(/\./g, '').slice(0, 2); a = a.replace(/^0+(?=\d)/, ''); return a.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + b; }
 function fm(id, label, val, more) { return '<label class="fl"><span id="lb_' + id + '">' + label + '</span>' + clrW('<input id="f_' + id + '" aria-labelledby="lb_' + id + '" type="text" inputmode="decimal" autocomplete="off" data-money dir="ltr" value="' + esc(val == null || val === '' ? '' : grp(val)) + '"' + (more || '') + '>') + '</label>'; }
 function moneyInput(el) { var old = latin(el.value), pos = el.selectionStart == null ? old.length : el.selectionStart, keep = old.slice(0, pos).replace(/[^\d.]/g, '').length, nv = grp(old); if (nv === el.value) return; el.value = nv; var i = 0, n = 0; while (i < nv.length && n < keep) { if (/[\d.]/.test(nv[i])) n++; i++; } try { el.setSelectionRange(i, i); } catch (e) { } }
+/* A name in both languages. Each field says its language, one of them is enough, and a name typed in the wrong field goes to its own. */
+var AR_L = /[\u0621-\u064A\u066E-\u06D3]/, LA_L = /[A-Za-z]/;
+function arOnly(s) { return AR_L.test(s || '') && !LA_L.test(s); }
+function laOnly(s) { return LA_L.test(s || '') && !AR_L.test(s); }
+function nameF(e, a, x, bld) {
+  x = x || {}; var en = x.en || '', aa = x.ar || ''; if (arOnly(en) && laOnly(aa)) { var z = en; en = aa; aa = z; }
+  if (arOnly(en)) { aa = aa || en; en = ''; } if (aa === en) aa = '';
+  var E = fi(e, t(bld ? 'bname_en' : 'name_en'), en, 'text', ' dir="ltr" lang="en" autocomplete="off"'), R = fi(a, t(bld ? 'bname_ar' : 'name_ar'), aa, 'text', ' dir="rtl" lang="ar" autocomplete="off"');
+  return g2(ar() ? R + E : E + R) + '<p class="muted sm nameh">' + t('name_h') + '</p>';
+}
+function nameV(e, a) {
+  var en = v(e).replace(/\s+/g, ' '), aa = v(a).replace(/\s+/g, ' '); if ((arOnly(en) && laOnly(aa)) || (arOnly(en) && !aa) || (laOnly(aa) && !en)) { var z = en; en = aa; aa = z; }
+  return en || aa ? { en: en || aa, ar: aa } : null;
+}
 function g2(a) { return '<div class="g2">' + a + '</div>'; }
 function curSel(id, val) { return fsel(id, t('currency'), [['USD', 'USD'], ['IQD', 'IQD']], val || 'USD'); }
 

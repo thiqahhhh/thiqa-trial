@@ -10,18 +10,18 @@
   var LT = {
     mod_ledger: ['Company books (double entry)', 'دفاتر الشركة (القيد المزدوج)'], modh_ledger: ['Journal, chart of accounts, trial balance, balance sheet, cash counts', 'القيود ودليل الحسابات وميزان المراجعة والميزانية والجرد'],
     tpl_chief: ['Chief accountant', 'رئيس الحسابات'],
-    lt_title: ['Transfer between cash and bank', 'تحويل بين الصندوق والمصرف'], lt_from: ['From', 'من'], lt_to: ['To', 'إلى'], lt_h: ['The money stays with the same party; only its place changes. It is not income and not an expense.', 'المال يبقى لنفس الجهة ويتغير مكانه فقط. ليس إيرادًا ولا مصروفًا.'],
+    lt_title: ['Move between cash and Mastercard / transfer', 'نقل بين الكاش والماستر كارد / تحويل'], lt_from: ['From', 'من'], lt_to: ['To', 'إلى'], lt_h: ['The money stays with the same party; only its place changes. It is not income and not an expense.', 'المال يبقى لنفس الجهة ويتغير مكانه فقط. ليس إيرادًا ولا مصروفًا.'],
     lt_same: ['Choose two different accounts.', 'اختر حسابين مختلفين.'], lt_low: ['This account holds {n} only.', 'هذا الحساب يحتوي على {n} فقط.'],
     ls_title: ['Pay or collect an open item', 'تسديد أو تحصيل مستحق'], ls_sub: ['Recorded earlier as not paid yet; can be paid in parts', 'سُجِّل سابقًا كغير مدفوع، ويمكن تسديده على دفعات'], ls_item: ['Item', 'المستحق'], ls_none: ['Nothing is open.', 'لا توجد مستحقات مفتوحة.'],
     ls_owe: ['Thiqa owes', 'على ثقة'], ls_owed: ['Owed to Thiqa', 'لثقة'], ls_open: ['still open {n}', 'المتبقي {n}'], ls_over: ['More than what is still open.', 'أكثر من المبلغ المتبقي.'], ls_whole: ['A building cost is paid in full.', 'مصروف البناية يُسدَّد كاملا.'],
-    ln_cexp: ['Thiqa expense', 'مصروف على ثقة'], ln_crev: ['Thiqa revenue', 'إيراد لثقة'], ln_manual_h: ['For the accountant: debit and credit lines, opening balances', 'للمحاسب: أسطر مدين ودائن، والأرصدة الافتتاحية'], ln_box: ['Which cash box or bank', 'أي صندوق أو مصرف'], ln_line: ['Add a line', 'إضافة سطر'],
+    ln_cexp: ['Thiqa expense', 'مصروف على ثقة'], ln_crev: ['Thiqa revenue', 'إيراد لثقة'], ln_manual_h: ['For the accountant: debit and credit lines, opening balances', 'للمحاسب: أسطر مدين ودائن، والأرصدة الافتتاحية'], ln_box: ['Where is the money?', 'أين المال؟'], ln_line: ['Add a line', 'إضافة سطر'],
     lv_print: ['Print voucher', 'طباعة السند'], lv_receipt: ['Receipt voucher', 'سند قبض'], lv_payment: ['Payment voucher', 'سند صرف'], lv_transfer: ['Transfer voucher', 'سند تحويل'], lv_journal: ['Journal voucher', 'سند قيد'],
     lv_from: ['Received from', 'استلمنا من'], lv_to: ['Paid to', 'صُرف إلى'], lv_party: ['Party', 'الجهة'], lv_no: ['Voucher / entry no.', 'رقم السند والقيد'], lv_words: ['Amount in words', 'المبلغ كتابة'], lv_for: ['For', 'وذلك عن'], lv_entry: ['Entry in the books', 'القيد المحاسبي'],
     lv_receiver: ['Received by', 'المستلم'], lv_accountant: ['Accountant', 'المحاسب'], lv_manager: ['Manager', 'المدير'], lv_payer: ['Paid by', 'الدافع'], lv_settles: ['Payment of entry', 'تسديد القيد'], lv_void: ['CANCELLED: reversed by {n}', 'ملغى: عُكس بالقيد {n}'],
     jk_transfer: ['Transfer', 'تحويل'], jk_company_settlement: ['Open item paid', 'تسديد مستحق'], coa_search: ['Search by code or name', 'بحث بالرمز أو الاسم'],
-    r_cb: ['Cash and bank book', 'دفتر الصندوق والمصرف'], r_jb: ['General journal (debit and credit)', 'دفتر اليومية العامة'], r_open: ['Thiqa: amounts owed and to collect', 'مستحقات ثقة: ما عليها وما لها'], r_docs: ['Supporting documents', 'المستندات المؤيدة'], r_rec: ['Cash and bank reconciliation', 'مطابقة الصندوق والمصرف'],
-    rp_total0: ['Original', 'الأصل'], rp_age: ['Days', 'الأيام'], rp_side: ['Side', 'الجهة'], rp_hand: ['Typed by hand on this account', 'مُدخل يدويًا على هذا الحساب'], rp_in_book: ['Balance of the account', 'رصيد الحساب'], rp_doc: ['Document', 'المستند'], rp_doc_yes: ['Attached', 'مرفق'], rp_doc_no: ['Missing', 'غير مرفق'], rp_doc_n: ['{a} of {b} cash movements have a document', '{a} من أصل {b} حركة نقدية معها مستند'],
-    rp_docs_all: ['All cash movements', 'كل الحركات النقدية'], rp_docs_miss: ['Without a document only', 'بدون مستند فقط'], rp_show: ['Show', 'عرض'], rp_ref: ['Reference', 'رقم المرجع'],
+    r_cb: ['Cash and Mastercard / transfer book', 'دفتر الكاش والماستر كارد / تحويل'], r_jb: ['General journal (debit and credit)', 'دفتر اليومية العامة'], r_open: ['Thiqa: amounts owed and to collect', 'مستحقات ثقة: ما عليها وما لها'], r_docs: ['Supporting documents', 'المستندات المؤيدة'], r_rec: ['Cash and Mastercard / transfer count', 'مطابقة الكاش والماستر كارد / تحويل'],
+    rp_total0: ['Original', 'الأصل'], rp_age: ['Days', 'الأيام'], rp_side: ['Side', 'الجهة'], rp_hand: ['Typed by hand on this account', 'مُدخل يدويًا على هذا الحساب'], rp_in_book: ['Balance of the account', 'رصيد الحساب'], rp_doc: ['Document', 'المستند'], rp_doc_yes: ['Attached', 'مرفق'], rp_doc_no: ['Missing', 'غير مرفق'], rp_doc_n: ['{a} of {b} money movements have a document', '{a} من أصل {b} حركة مالية معها مستند'],
+    rp_docs_all: ['All money movements', 'كل الحركات المالية'], rp_docs_miss: ['Without a document only', 'بدون مستند فقط'], rp_show: ['Show', 'عرض'], rp_ref: ['Reference', 'رقم المرجع'],
     lj_journal: ['Journal', 'القيود'], lj_more: ['Show more', 'عرض المزيد'], lj_latest: ['latest {n}', 'آخر {n}'],
     rp_act: ['By activity', 'حسب النشاط'], rp_operating: ['Operating activities', 'الأنشطة التشغيلية'], rp_investing: ['Investing activities', 'الأنشطة الاستثمارية'], rp_financing: ['Financing activities', 'الأنشطة التمويلية'],
     rp_tcredit: ['Tenant credit', 'رصيد دائن للمستأجر'], rp_netbal: ['Net', 'الصافي'], lj_coa: ['Chart of accounts', 'دليل الحسابات'], lj_recon: ['Cash count', 'الجرد والمطابقة'],
@@ -41,7 +41,7 @@ lj_attach: ['Add the document', 'إضافة المستند'], lj_attach_h: ['Inv
     lr_month: ['Month', 'الشهر'], lr_book: ['In the books', 'حسب الدفاتر'], lr_counted: ['Counted', 'المعدود فعليًا'], lr_diff: ['Difference', 'الفرق'], lr_count: ['Count', 'جرد'],
     lr_accept: ['Accept difference', 'اعتماد الفرق'], lr_accept_h: ['The difference stays visible in the count; the books are not changed. Write why it is accepted.', 'يبقى الفرق ظاهرًا في الجرد ولا تتغير الدفاتر. اكتب سبب الاعتماد.'],
     lr_st_matched: ['Matches', 'مطابق'], lr_st_difference: ['Difference', 'يوجد فرق'], lr_st_approved: ['Accepted', 'معتمد'], lr_none: ['Not counted', 'لم يُجرد'],
-    lr_h: ['Count the cash and bank balances at the end of the month. A difference stops the month from closing until it is fixed or the administrator accepts it with a reason.', 'اجرد النقد وأرصدة المصارف في نهاية الشهر. أي فرق يمنع إغلاق الشهر حتى يُصحَّح أو يعتمده المدير مع ذكر السبب.'],
+    lr_h: ['At the end of the month count the cash, look up the balance of the Mastercard / transfer account, and write both here. A difference stops the month from closing until it is fixed or the administrator accepts it with a reason.', 'في نهاية الشهر عد الكاش الموجود، وراجع رصيد الماستر كارد / تحويل، واكتب المبلغين هنا. أي فرق يمنع إغلاق الشهر حتى يُصحَّح أو يعتمده المدير مع ذكر السبب.'],
     lr_check: ['Books and statements', 'الدفاتر والكشوف'], lr_check_ok: ['The journal agrees with every building statement for this month.', 'القيود مطابقة لكشف كل بناية في هذا الشهر.'],
     lr_check_bad: ['Differences found between the journal and the statements:', 'توجد فروق بين القيود والكشوف:'], lr_pending: ['{n} receipts wait for review in this month.', '{n} إيصالات بانتظار المراجعة في هذا الشهر.'],
     lr_ledger: ['journal', 'القيود'], lr_stmt: ['statement', 'الكشف'],
@@ -63,7 +63,7 @@ lj_attach: ['Add the document', 'إضافة المستند'], lj_attach_h: ['Inv
     rp_set_billing: ['Billing and grace', 'الفوترة وأيام السماح'], rp_billing_h: ['The billing cycle can be chosen only before the first rent falls due. Grace days can change any time.', 'دورة الفوترة تُختار قبل أول استحقاق فقط. أيام السماح يمكن تغييرها في أي وقت.'],
     jk_rent_due: ['Rent due', 'استحقاق إيجار'], jk_payment: ['Rent received', 'تحصيل إيجار'], jk_month_close: ['Month end: commission and owners\' shares', 'إقفال الشهر: العمولة وحصص المالكين'],
     jk_manual: ['Manual entry', 'قيد يدوي'], jk_company_revenue: ['Thiqa revenue', 'إيراد ثقة'], jk_company_expense: ['Thiqa expense', 'مصروف ثقة'], jk_reversal: ['reversal', 'عكس'],
-    ck_cash: ['cash', 'النقد'], ck_unpaid_expenses: ['unpaid expenses', 'المصاريف غير المدفوعة'], ck_recoverable: ['costs to recover', 'التكاليف المستردة'], ck_receivable_vs_uncollected: ['tenant receivables', 'ذمم المستأجرين'],
+    ck_cash: ['money', 'المال'], ck_unpaid_expenses: ['unpaid expenses', 'المصاريف غير المدفوعة'], ck_recoverable: ['costs to recover', 'التكاليف المستردة'], ck_receivable_vs_uncollected: ['tenant receivables', 'ذمم المستأجرين'],
     ck_owners_and_commission: ['owners and commission', 'المالكون والعمولة'], ck_opening_difference: ['opening balances', 'الأرصدة الافتتاحية'], ck_owner: ['owner balance', 'رصيد المالك'],
     ck_tenant_balances: ['tenant balances', 'أرصدة المستأجرين'], ck_not_posted: ['records not posted', 'سجلات غير مرحّلة']
   };
@@ -75,7 +75,7 @@ lj_attach: ['Add the document', 'إضافة المستند'], lj_attach_h: ['Inv
     'opening_cash', 'opening_owner', 'opening_company', 'opening_debt', 'month_close', 'manual', 'company_revenue', 'company_expense', 'transfer', 'company_settlement'];
   F.errs.push(['this entry already has a document', 'This record already has its document.', 'هذا السجل له مستند محفوظ.'], ['this file supports a posted record', 'This file is kept with its record and cannot be deleted.', 'هذا الملف محفوظ مع سجله ولا يمكن حذفه.']);
   F.errs.push(['this account holds less', T.lt_low[0].replace('{n}', '{d}'), T.lt_low[1].replace('{n}', '{d}')], ['choose two different accounts', T.lt_same[0], T.lt_same[1]], ['the amount is more than what is still open', T.ls_over[0] + ' {d}', T.ls_over[1] + ' {d}'],
-    ['choose an unpaid company item', 'Choose an open item.', 'اختر مستحقًا مفتوحًا.'], ['choose a date from the item', 'Choose a date from the item\'s date up to today.', 'اختر تاريخًا من تاريخ المستحق حتى اليوم.'], ['choose a cash or bank account', 'Choose a cash box or bank account.', 'اختر صندوقًا أو حسابًا مصرفيًا.'],
+    ['choose an unpaid company item', 'Choose an open item.', 'اختر مستحقًا مفتوحًا.'], ['choose a date from the item', 'Choose a date from the item\'s date up to today.', 'اختر تاريخًا من تاريخ المستحق حتى اليوم.'], ['choose a cash or bank account', 'Choose cash or Mastercard / transfer.', 'اختر الكاش أو الماستر كارد / تحويل.'],
     ['use the building\'s currency', 'Use the building\'s currency.', 'استخدم عملة البناية.'], ['reverse the payments of this item first', 'Reverse the payments of this item first.', 'اعكس دفعات هذا المستحق أولا.']);
   var jdesc = F.jdesc, arNm = F.arNm;
   function jk(k, ev) { var s = T['jk_' + k] ? t('jk_' + k) : T['k_' + k] ? t('k_' + k) : k; return ev === 'reversal' ? s + ' (' + t('jk_reversal') + ')' : s; }
@@ -261,7 +261,7 @@ lj_attach: ['Add the document', 'إضافة المستند'], lj_attach_h: ['Inv
     var bo = b && F.fB(b);
     toast(t('fn_loading'), 'info');
     rpc('cash_accounts', { p_currency: c, p_building: b }).then(function (ac) {
-      var o = ac.map(function (a) { return [a.code, aname(a) + ' (' + F.plain(a.balance, c) + ')']; }), rich = ac.slice().sort(function (x, y) { return n(y.balance) - n(x.balance); })[0], to = ac.find(function (x) { return x.code !== rich.code && x.code.split('-')[0].slice(-1) === '2'; }) || ac.find(function (x) { return x.code !== rich.code; });
+      var o = ac.map(function (a) { return [a.code, F.boxName(a) + ' (' + F.plain(a.balance, c) + ')']; }), rich = ac.slice().sort(function (x, y) { return n(y.balance) - n(x.balance); })[0], to = ac.find(function (x) { return x.code !== rich.code && x.code.split('-')[0].slice(-1) === '2'; }) || ac.find(function (x) { return x.code !== rich.code; });
       F.liveSheet({ title: t('lt_title') + (bo ? ' · ' + nm(bo) : ' · ' + t('fund_company')), cur: c, body: '<p class="muted sm">' + t('lt_h') + '</p>' + g2(fsel('tf', t('lt_from'), o, rich.code) + fsel('tt', t('lt_to'), o, to.code)) + g2(fm('ta', t('fn_amount') + ' (' + c + ')', '') + fi('td', t('fn_date'), TODAY, 'date', ' max="' + TODAY + '"')) +
         g2(fi('tr', t('fn_ref'), '') + fi('tn', t('fn_note'), '')) + ffile('tat', t('fn_attach')), focus: '#f_ta' }, async function (s) {
         if (!(num('ta') > 0)) return { err: t('fn_bad_amt') };
@@ -270,6 +270,9 @@ lj_attach: ['Add the document', 'إضافة المستند'], lj_attach_h: ['Inv
         var e = await rpc('transfer_money', { p: { building_id: b, from: v('tf'), to: v('tt'), amount: num('ta'), currency: c, date: v('td'), reference: v('tr') || null, note: v('tn') || null, document_id: doc, idempotency_key: s.idem } });
         return { ok: t('fn_saved') + ' · ' + e.entry_no };
       });
+      // two different places: choosing the same one on both sides turns the other side round
+      var prev = { tf: v('tf'), tt: v('tt') };
+      ['tf', 'tt'].forEach(function (k) { document.getElementById('f_' + k).addEventListener('change', function () { var z = k === 'tf' ? 'tt' : 'tf', e = document.getElementById('f_' + z); if (v(k) === v(z)) e.value = prev[k]; prev[k] = v(k); prev[z] = v(z); }); });
     }, function (e) { toast(LV.errMsg(e), 'bad'); });
     return 'keep';
   }
@@ -337,7 +340,7 @@ lj_attach: ['Add the document', 'إضافة المستند'], lj_attach_h: ['Inv
     var x = cached('rec|' + rm, function () { return rpc('reconciliation_overview', { p_period: rm + '-01' }); });
     if (!x || x.e) return h + card(t('lj_recon'), wait(x));
     var d = x.d, adm = can('books_reopen', 'e') && can('ledger');
-    var chk = d.check.ok ? '<p class="muted">' + icon('ok') + ' ' + t('lr_check_ok') + '</p>'
+    var chk = d.check.ok ? '<p class="muted">' + icon('ok') + ' ' + t(F.simple() ? 'bx_ok' : 'lr_check_ok') + '</p>'
       : '<div class="notice warn">' + icon('alert') + '<div><p><b>' + t('lr_check_bad') + '</b></p><ul>' + d.check.issues.map(function (i) {
         return '<li>' + esc(i.building || '') + ' · ' + esc(T['ck_' + i.check] ? t('ck_' + i.check) : i.check) + (i.count != null ? ': ' + i.count : ': ' + t('lr_ledger') + ' ' + F.plain(i.ledger, '') + ' / ' + t('lr_stmt') + ' ' + F.plain(i.statement, '')) + (i.owner ? ' · ' + esc(i.owner) : '') + '</li>';
       }).join('') + '</ul></div></div>';
@@ -345,15 +348,17 @@ lj_attach: ['Add the document', 'إضافة المستند'], lj_attach_h: ['Inv
     var rows = d.accounts.map(function (a) {
       var c = a.count, can0 = d.status !== 'closed' && (a.fund === 'company' ? can('ledger', 'e') : can('accounting', 'e'));
       var st = c ? '<span class="bd ' + (c.status === 'matched' ? 'ok' : c.status === 'approved' ? 'gold' : 'bad') + '">' + t('lr_st_' + c.status) + '</span>' + (c.approve_reason ? '<small class="muted">' + esc(c.approve_reason) + '</small>' : '') : '<span class="bd mute">' + t('lr_none') + '</span>';
-      var acts = (can0 ? btn('lr-count', 'list', t('lr_count'), 'ghost sm', a.code, { b: a.building_id || '', c: a.currency, k: rm }) : '') + (adm && c && c.status === 'difference' && d.status !== 'closed' ? btn('lr-accept', 'ok', t('lr_accept'), 'pri sm', c.id) : '');
+      var acts = (can0 ? btn('lr-count', 'list', t(F.simple() ? 'sv_count' : 'lr_count'), 'ghost sm', a.code, { b: a.building_id || '', c: a.currency, k: rm }) : '') + (adm && c && c.status === 'difference' && d.status !== 'closed' ? btn('lr-accept', 'ok', t('lr_accept'), 'pri sm', c.id) : '');
+      if (F.simple()) return '<div class="stp"><span class="si">' + icon('wallet') + '</span><span class="mm"><b>' + F.boxName(a) + ' · ' + esc(arNm(a.building) || t('fund_company')) + '</b><small>' + t('bx_app') + ' ' + fc(a.book, a.currency) + (c ? ' · ' + t('bx_got') + ' ' + fc(c.counted, a.currency) + (n(c.difference) ? ' · ' + t('bx_diff') + ' ' + fc(c.difference, a.currency) : '') : '') + '</small>' + (c ? '<small>' + st + '</small>' : '') + '</span><span class="ax">' + acts + '</span></div>';
       return '<tr><td class="name">' + esc(a.code) + ' · ' + esc(ar() ? a.name_ar || a.name : a.name) + '<small class="muted">' + t('fund_' + a.fund) + '</small></td><td>' + esc(arNm(a.building) || t('fund_company')) + '</td><td>' + fc(a.book, a.currency) + '</td><td>' + (c ? fc(c.counted, a.currency) : '—') + '</td><td>' + (c ? fc(c.difference, a.currency) : '—') + '</td><td>' + st + '</td><td class="fin-acts"><div class="ax">' + acts + '</div></td></tr>';
     }).join('');
+    if (F.simple()) return h + card(t('ce_2') + ' · ' + esc(fmo(rm)) + ' ' + F.stBadge(d.status), '<p class="muted sm">' + t('lr_h') + '</p>' + (d.accounts.length ? rows : empty(t('fn_none'), 'wallet'))) + card('', chk);
     return h + card(t('lr_check') + ' · ' + esc(fmo(rm)) + ' ' + F.stBadge(d.status), chk) +
       card(t('lj_recon'), '<p class="muted sm">' + t('lr_h') + '</p>' + (d.accounts.length ? '<div class="scroll"><table class="tbl"><thead><tr><th>' + t('lj_account') + '</th><th>' + t('fn_building') + '</th><th>' + t('lr_book') + '</th><th>' + t('lr_counted') + '</th><th>' + t('lr_diff') + '</th><th>' + t('fn_status') + '</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' : empty(t('fn_none'), 'wallet')));
   };
   document.addEventListener('change', function (e) { if (e.target.hasAttribute && e.target.hasAttribute('data-recm')) { if (F.okYm(e.target.value)) { S.f.recm = e.target.value; F.clear(); } render(); } });
   A['lr-count'] = function (d) {
-    F.liveSheet({ title: t('lr_count') + ' · ' + esc(d.id) + ' · ' + esc(fmo(d.k)), body: g2(fm('lc', t('lr_counted') + ' (' + esc(d.c) + ')', '') + fi('ln', t('fn_note'), '')) }, async function () {
+    F.liveSheet({ title: (F.simple() ? t('ce_2') : t('lr_count') + ' · ' + esc(d.id)) + ' · ' + esc(fmo(d.k)), body: g2(fm('lc', (F.simple() ? F.boxAsk(d.id) : t('lr_counted')) + ' (' + esc(d.c) + ')', '') + fi('ln', t('fn_note'), '')) }, async function () {
       if (v('lc') === '' || num('lc') < 0) return { err: t('fn_need') };
       var r = await rpc('save_cash_count', { p: { period: d.k + '-01', account: d.id, building_id: d.b || null, currency: d.c, counted: num('lc'), note: v('ln') || null } });
       return { ok: t('lr_st_' + r.status) };
@@ -497,7 +502,7 @@ lj_attach: ['Add the document', 'إضافة المستند'], lj_attach_h: ['Inv
       }));
       rows.push({ total: 1, c: [t('rp_closing'), '', '', '', null, null, n(x.d.closing)] });
       var ac = x.d.account;
-      return base((rf.ty === 'cb' ? 'cash-book-' : 'general-ledger-') + rf.acc, t(rf.ty === 'cb' ? 'r_cb' : 'r_gl') + ' · ' + ac.code + ' · ' + (ar() ? ac.name_ar || ac.name : ac.name) + bnm, per + ' · ' + c, cols, rows);
+      return base((rf.ty === 'cb' ? 'cash-book-' : 'general-ledger-') + rf.acc, t(rf.ty === 'cb' ? 'r_cb' : 'r_gl') + ' · ' + (rf.ty === 'cb' && F.simple() ? '' : ac.code + ' · ') + (ar() ? ac.name_ar || ac.name : ac.name) + bnm, per + ' · ' + c, cols, rows);
     }
     if (rf.ty === 'jr') {
       x = cached('jr|' + from + '|' + to + '|' + b, function () { return jpages({ p_from: from, p_to: to, p_building: b }, Infinity); }); if (!x || x.e) return { wait: x };

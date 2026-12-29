@@ -82,10 +82,10 @@ var T = {
   /* Owners */
   owners_sub: ['{n} owners', '{n} مالك'], add_owner: ['Add owner', 'إضافة مالك'], search_owners: ['Search name, phone, email or building', 'ابحث بالاسم أو الهاتف أو البريد أو البناية'], no_bldg: ['No buildings', 'بدون بنايات'],
   o_active: ['Active', 'فعّال'], o_pending: ['Waiting for approval', 'بانتظار الموافقة'], o_disabled: ['Disabled', 'موقوف'], info: ['Information', 'المعلومات'], properties: ['Properties', 'العقارات'], personal: ['Personal details', 'البيانات الشخصية'],
-  full_name: ['Full name', 'الاسم الكامل'], name_ar: ['Name in Arabic', 'الاسم بالعربي'], no_bldg_staff: ['No buildings linked. Link one from the building page.', 'لا توجد بنايات مرتبطة. اربطها من صفحة البناية.'],
+  full_name: ['Full name', 'الاسم الكامل'], name_ar: ['Name in Arabic', 'الاسم بالعربي'], name_en: ['Name in English', 'الاسم بالإنكليزي'], bname_en: ['Building name in English', 'اسم البناية بالإنكليزي'], bname_ar: ['Building name in Arabic', 'اسم البناية بالعربي'], name_h: ['Each language shows its own name. Fill in both, or one of them: it is then used in both languages.', 'كل لغة تعرض الاسم المكتوب بها. اكتب الاسمين، أو واحدًا منهما فيظهر في اللغتين.'], need_name: ['Write the name in Arabic or in English.', 'اكتب الاسم بالعربي أو بالإنكليزي.'], no_bldg_staff: ['No buildings linked. Link one from the building page.', 'لا توجد بنايات مرتبطة. اربطها من صفحة البناية.'],
   mgmt_since: ['Management agreement date', 'تاريخ اتفاقية الإدارة'], fee: ['Management fee', 'نسبة الإدارة'], source: ['Created by', 'أُنشئ بواسطة'], self_reg: ['Owner signed up in the app', 'المالك سجّل من التطبيق'], staff_reg: ['Management', 'الإدارة'],
   approve_acc: ['Approve account', 'الموافقة على الحساب'], doc_id: ['ID document', 'وثيقة الهوية'], doc_contract: ['Contracts', 'العقود'], doc_other: ['Other files', 'ملفات أخرى'], no_docs: ['No documents yet.', 'لا توجد مستندات بعد.'],
-  owner_added: ['Owner added. Access code: {c}', 'تمت إضافة المالك. رمز الدخول: {c}'], owner_approved: ['Owner account approved', 'تمت الموافقة على حساب المالك'], owner_docs_after: ['Upload documents from the owner’s profile after saving.', 'ارفع المستندات من ملف المالك بعد الحفظ.'],
+  owner_added: ['Owner added. Access code: {c}', 'تمت إضافة المالك. رمز الدخول: {c}'], owner_approved: ['Owner account approved', 'تمت الموافقة على حساب المالك'],
   dup_owner: ['An owner with this phone or email already exists.', 'يوجد مالك بنفس الهاتف أو البريد.'],
   /* Documents */
   doc_kind: ['Type', 'النوع'], doc_name: ['Name (optional)', 'الاسم (اختياري)'], file: ['File', 'الملف'], uploaded: ['Uploaded', 'تاريخ الرفع'], by: ['By', 'بواسطة'], version: ['Version', 'النسخة'],
@@ -98,7 +98,7 @@ var T = {
   to_review: ['To review', 'للمراجعة'], history: ['History', 'السجل'], receipts: ['Receipts', 'الإيصالات'], expected: ['Expected', 'المتوقع'], collected: ['Collected', 'المحصّل'], outstanding: ['Outstanding', 'غير المحصّل'],
   rate_col: ['Collection rate', 'نسبة التحصيل'], ps_paid: ['Paid', 'مدفوع'], ps_part: ['Part paid', 'مدفوع جزئيًا'], ps_due: ['Due', 'مستحق'], ps_late: ['Late', 'متأخر'], ps_review: ['Receipt sent', 'إيصال مُرسل'], ps_due_part: ['Due or part', 'مستحق أو جزئي'],
   nothing_review: ['Nothing to review.', 'لا يوجد شيء للمراجعة.'], search_pays: ['Search tenant, building or unit', 'ابحث بالمستأجر أو البناية أو الوحدة'], all_months: ['All months', 'كل الأشهر'], month: ['Month', 'الشهر'],
-  all_methods: ['All methods', 'كل الطرق'], method: ['Method', 'طريقة الدفع'], m_superqi: ['SuperQi', 'سوبر كي'], m_cash: ['Cash', 'نقدًا'], m_bank: ['Bank transfer', 'تحويل مصرفي'],
+  all_methods: ['All methods', 'كل الطرق'], method: ['Method', 'طريقة الدفع'], m_superqi: ['SuperQi', 'سوبر كي'], m_cash: ['Cash', 'كاش'], m_bank: ['Mastercard / transfer', 'ماستر كارد / تحويل'],
   pay_confirmed: ['Confirmed', 'مؤكّد'], pay_pending: ['Waiting for review', 'بانتظار المراجعة'], pay_rejected: ['Not accepted', 'مرفوض'], no_pays: ['No payments yet.', 'لا توجد دفعات بعد.'],
   amount: ['Amount', 'المبلغ'], pay_date: ['Payment date', 'تاريخ الدفع'], receipt_photo: ['Receipt photo', 'صورة الإيصال'], share_t: ['Show the receipt to the tenant', 'إظهار الإيصال للمستأجر'], share_o: ['Show the receipt to the owner', 'إظهار الإيصال للمالك'],
   pay_saved: ['Payment recorded', 'تم تسجيل الدفعة'], receipt: ['Receipt', 'الإيصال'], recorded_by: ['Recorded by', 'سجّله'], by_tenant: ['Sent by the tenant', 'أرسله المستأجر'], reason: ['Reason', 'السبب'],
@@ -190,7 +190,7 @@ var T = {
   c_docs_o: ['Allow storing copies of my ID and property documents (optional)', 'أسمح بحفظ نسخ من هويتي ومستندات عقاراتي (اختياري)'],
   c_push: ['Send me push notifications (optional). The app works fully without them.', 'أرسلوا لي إشعارات الهاتف (اختياري). التطبيق يعمل كاملا بدونها.'],
   need_req: ['You need to accept the privacy policy and terms to continue.', 'يجب قبول سياسة الخصوصية والشروط للمتابعة.'],
-  paper_cons: ['Tick what the tenant signed on the consent form. The document consent is required to register.', 'علّم ما وقّعه المستأجر في نموذج الموافقة. موافقة حفظ المستندات مطلوبة للتسجيل.'], c_docs_paper: ['Agreed to storing ID copies', 'وافق على حفظ نسخ الهوية'],
+  paper_cons: ['Tick once the tenant has signed the consent form. It is needed only to keep a copy of the ID.', 'علّم بعد توقيع المستأجر نموذج الموافقة. مطلوبة فقط لحفظ نسخة من هويته.'], c_docs_paper: ['Agreed to storing ID copies', 'وافق على حفظ نسخ الهوية'],
   cons_docs_off: ['Consent withdrawn. Stored ID copies were deleted.', 'تم سحب الموافقة وحُذفت نسخ الهوية المحفوظة.'],
   /* Account */
   display: ['Display', 'العرض'], theme: ['Theme', 'المظهر'], th_auto: ['Automatic', 'تلقائي'], th_light: ['Light', 'فاتح'], th_dark: ['Dark', 'داكن'], choices: ['Your choices', 'خياراتك'],
@@ -303,8 +303,19 @@ T.offer_st = ['Rental offer', 'عرض الإيجار'];
 T.av_now = ['Available', 'متوفرة'];
 T.not_listed = ['Not listed', 'غير معروضة'];
 T.need_req_docs = ['Please accept both required items to continue.', 'يرجى قبول البندين المطلوبين للمتابعة.'];
-T.need_docs_paper = ['The document consent is required to register. Tick it once it is signed.', 'موافقة حفظ المستندات مطلوبة للتسجيل. علّمها بعد توقيعها.'];
-T.paper_cons_o = ['Tick once the owner has signed the consent form. It is required to register.', 'علّم بعد توقيع المالك نموذج الموافقة. مطلوبة للتسجيل.'];
+T.need_docs_paper = ['A copy of the ID needs the signed consent. Tick it, or take the ID copy off.', 'حفظ نسخة الهوية يحتاج موافقة موقّعة. علّم الموافقة، أو أزل نسخة الهوية.'];
+T.paper_cons_o = ['Tick once the owner has signed the consent form. It is needed only to keep a copy of the ID.', 'علّم بعد توقيع المالك نموذج الموافقة. مطلوبة فقط لحفظ نسخة من هويته.'];
+T.nd_h = ['Documents (optional)', 'المستندات (اختياري)'];
+T.nd_p = ['Photos or PDF, up to 10 MB each. Tap ✕ to take a file off. You can also add them later.', 'صور أو PDF، لغاية 10 ميغابايت لكل ملف. اضغط ✕ لإزالة ملف. ويمكنك إضافتها لاحقًا.'];
+T.nd_contract = ['Lease contract', 'عقد الإيجار'];
+T.nd_contract_o = ['Management contract or ownership papers', 'عقد الإدارة أو أوراق الملكية'];
+T.nd_id = ['ID documents', 'مستندات إثبات الهوية'];
+T.nd_part = ['Saved, but these files were not uploaded: {n}. Upload them from the person’s page.', 'تم الحفظ، لكن هذه الملفات لم تُرفع: {n}. ارفعها من صفحة الشخص.'];
+T.doc_del = ['Delete document', 'حذف المستند'];
+T.doc_del_p = ['The file disappears for everybody and cannot be brought back.', 'يختفي الملف عن الجميع ولا يمكن استرجاعه.'];
+T.doc_del_c = ['The contract file disappears for everybody. The lease itself stays. Who deleted it and why is kept in the activity log.', 'يختفي ملف العقد عن الجميع، ويبقى عقد الإيجار نفسه. ويُحفظ في السجل من حذفه ولماذا.'];
+T.doc_deleted = ['Document deleted', 'تم حذف المستند'];
+T.log_doc_del = ['Document deleted: {n}', 'حذف مستند: {n}'];
 T.docs_off_t = ['Withdraw document consent?', 'سحب موافقة حفظ المستندات؟'];
 T.docs_off_p = ['Saved copies of your ID and personal documents will be deleted. Lease contracts stay. This consent is needed to use Thiqa, so you will be asked again before you can continue.', 'ستُحذف النسخ المحفوظة من هويتك ومستنداتك الشخصية، وتبقى عقود الإيجار. هذه الموافقة لازمة لاستخدام ثقة، لذلك سيُطلب منك قبولها مجددًا للمتابعة.'];
 T.withdraw = ['Withdraw', 'سحب الموافقة'];
