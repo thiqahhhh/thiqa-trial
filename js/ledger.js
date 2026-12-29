@@ -298,7 +298,7 @@ lj_attach: ['Add the document', 'إضافة المستند'], lj_attach_h: ['Inv
   /* ---------- Chart of accounts ---------- */
   F.pages.coa = function () {
     if (!ledgerAll()) return deny();
-    var x = coa(), adm = role() === 'admin';
+    var x = coa(), adm = can('money_rules', 'e');
     var acts = adm ? btn('lj-acc', 'plus', t('lj_sub_add'), 'ghost sm') : '';
     if (!x || x.e) return card(t('lj_coa'), wait(x), acts);
     var depth = function (a) { var dd = 0, p = a.parent; while (p && dd < 5) { dd++; var q = x.d.find(function (z) { return z.code === p; }); p = q && q.parent; } return dd; };
@@ -316,7 +316,7 @@ lj_attach: ['Add the document', 'إضافة المستند'], lj_attach_h: ['Inv
   });
   A['lj-gl'] = function (d) { S.tab.fin = 'reports'; S.f.frep = Object.assign(S.f.frep || {}, { ty: 'gl', acc: d.id }); };
   A['lj-acc'] = function (d) {
-    if (role() !== 'admin') { toast(t('noperm'), 'bad'); return 'keep'; }
+    if (!can('money_rules', 'e')) { toast(t('noperm'), 'bad'); return 'keep'; }
     var x = coa(); if (!x || !x.d) return 'keep';
     var a = d.id ? x.d.find(function (z) { return z.id === d.id; }) : null;
     var parents = x.d.filter(function (z) { return z.fund === 'company' && !z.engine_only && z.code.indexOf('-') < 0 && z.code !== '3300'; }).map(function (z) { return [z.code, z.code + ' · ' + aname(z)]; });
@@ -336,7 +336,7 @@ lj_attach: ['Add the document', 'إضافة المستند'], lj_attach_h: ['Inv
     var h = '<div class="tb fin-range">' + F.monthPick('data-recm', rm, t('lr_month')) + '<div class="chips">' + ib('fin-refresh', 'clock', t('fn_refresh')) + '</div></div>';
     var x = cached('rec|' + rm, function () { return rpc('reconciliation_overview', { p_period: rm + '-01' }); });
     if (!x || x.e) return h + card(t('lj_recon'), wait(x));
-    var d = x.d, adm = role() === 'admin';
+    var d = x.d, adm = can('books_reopen', 'e') && can('ledger');
     var chk = d.check.ok ? '<p class="muted">' + icon('ok') + ' ' + t('lr_check_ok') + '</p>'
       : '<div class="notice warn">' + icon('alert') + '<div><p><b>' + t('lr_check_bad') + '</b></p><ul>' + d.check.issues.map(function (i) {
         return '<li>' + esc(i.building || '') + ' · ' + esc(T['ck_' + i.check] ? t('ck_' + i.check) : i.check) + (i.count != null ? ': ' + i.count : ': ' + t('lr_ledger') + ' ' + F.plain(i.ledger, '') + ' / ' + t('lr_stmt') + ' ' + F.plain(i.statement, '')) + (i.owner ? ' · ' + esc(i.owner) : '') + '</li>';
@@ -361,7 +361,7 @@ lj_attach: ['Add the document', 'إضافة المستند'], lj_attach_h: ['Inv
     return 'keep';
   };
   A['lr-accept'] = function (d) {
-    if (role() !== 'admin') { toast(t('noperm'), 'bad'); return 'keep'; }
+    if (!can('books_reopen', 'e')) { toast(t('noperm'), 'bad'); return 'keep'; }
     F.liveSheet({ title: t('lr_accept'), body: '<p>' + t('lr_accept_h') + '</p>' + fi('la', t('fn_reason'), '') }, async function () {
       if (v('la').length < 5) return { err: t('fn_need') };
       await rpc('approve_cash_difference', { p_id: d.id, p_reason: v('la') });

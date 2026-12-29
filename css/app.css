@@ -254,6 +254,7 @@ fieldset.stars input:focus-visible+span{outline:2px solid var(--gold)}
 .cbx input:focus-visible+span{outline:2px solid var(--gold)}
 .tplrow{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin:8px 0 12px}
 .fl.inline{margin:0;flex:1 1 220px}
+.opts{margin:8px 0 12px}.optrow{display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 0;border-top:1px solid var(--line);cursor:pointer}.optrow:first-child{border-top:0}.optrow .rm{flex:1;min-width:0}.optrow b{font-weight:600}.optrow small{display:block;color:var(--mute);font-size:12px;line-height:1.6}.optrow .cbx{flex:none}
 @media(max-width:600px){.tbl{font-size:13px}.scroll .name{position:sticky;inset-inline-start:0;width:40vw;background:var(--card);z-index:1}}
 
 /* Reports chart */

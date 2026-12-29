@@ -79,7 +79,7 @@ function attention() {
   if (can('maintenance')) D.maint.filter(function (m) { return m.status === 'new'; }).forEach(function (m) { rows.push(row({ act: 'maint', id: m.id }, '<span class="si info">' + icon('wrench') + '</span>', nm(m), nm(B(m.b)) + ' · ' + t('m_new_s'), bd('m_new'))); });
   if (can('owners')) D.owners.filter(function (o) { return o.status === 'pending'; }).forEach(function (o) { rows.push(row({ act: 'open', p: 'owner', id: o.id }, '<span class="si gold">' + icon('key') + '</span>', tf('att_owner', { n: nm(o) }), fd(o.created), bd('o_pending'))); });
   if (can('tenants')) activeLeases().filter(function (l) { return l.end && daysBetween(TODAY, l.end) <= 30; }).forEach(function (l) { rows.push(row({ act: 'open', p: 'lease', id: l.id }, '<span class="si warn">' + icon('cal') + '</span>', tf('att_exp', { n: nm(TN(l.t)) }), unitName(U(l.u)) + ' · ' + fd(l.end), bd('ls_expiring'))); });
-  if (can('tasks')) D.tasks.filter(function (k) { return k.status === 'open' && daysBetween(TODAY, k.due) <= 3 && (role() === 'admin' || k.who === S.user.id || can('tasks', 'e')); }).forEach(function (k) {
+  if (can('tasks')) D.tasks.filter(function (k) { return k.status === 'open' && daysBetween(TODAY, k.due) <= 3 && (k.who === S.user.id || can('tasks', 'e')); }).forEach(function (k) {
     rows.push(row({ act: 'nav', p: 'tasks' }, '<span class="si ' + (k.due < TODAY ? 'bad' : 'info') + '">' + icon('check') + '</span>', nm(k), whoName(k.who) + ' · ' + fd(k.due), k.due < TODAY ? '<span class="bd bad">' + t('overdue') + '</span>' : ''));
   });
   if (!rows.length) return '';
@@ -240,7 +240,7 @@ function pTenant() {
   if (can('payments')) tabs.push(['pays', t('n_payments')]);
   if (can('documents')) tabs.push(['docs', t('documents')]);
   if (can('ratings')) tabs.push(['rating', t('rating')]);
-  if (canAcc('t', 'v') || canToggle('t', x) || role() === 'admin') tabs.push(['acct', t('account')]);
+  if (canAcc('t', 'v') || canToggle('t', x) || can('erase', 'e')) tabs.push(['acct', t('account')]);
   var tab = S.tab.tenant || 'over'; if (!tabs.some(function (z) { return z[0] === tab; })) tab = 'over';
   h += seg('tenant', tabs, tab);
   if (tab === 'over') {
@@ -255,7 +255,7 @@ function pTenant() {
   if (tab === 'docs') h += (x.cons.docs ? '' : '<div class="notice">' + icon('shield') + '<p>' + t('docs_nocons') + '</p></div>') + card(t('documents'), docList(x.docs, 't', x.id), can('documents', 'c') ? btn('add-doc', 'upload', t('upload'), 'ghost sm', x.id, { ow: 't' }) : '');
   if (tab === 'rating') h += ratingPanel(x);
   if (tab === 'acct') h += accCard('t', x) +
-    (role() === 'admin' ? card(t('erase_t'), '<p class="muted">' + t('erase_p') + '</p><div class="acts">' + btn('erase', 'trash', t('erase_btn'), 'bad', x.id) + '</div>') : '');
+    (can('erase', 'e') ? card(t('erase_t'), '<p class="muted">' + t('erase_p') + '</p><div class="acts">' + btn('erase', 'trash', t('erase_btn'), 'bad', x.id) + '</div>') : '');
   return h;
 }
 function consWhen(c) { return c.at ? t(c.how === 'app' ? 'cons_app' : 'cons_paper') + ' · ' + fd(c.at) : '—'; }
@@ -309,7 +309,7 @@ function pOwner(self) {
   if (tab === 'docs') h += (o.cons.docs ? '' : '<div class="notice">' + icon('shield') + '<p>' + t('docs_nocons_o') + '</p></div>') + docSections(o, up);
   if (tab === 'int') h += card(t('internal'), '<div class="note-int">' + icon('lock') + '<span>' + t('internal_hint_o') + '</span></div>' + kv([[t('mgmt_since'), fd(o.agree)], [t('fee'), o.fee != null ? o.fee + '%' : '—'], [t('note'), tx(o, 'note') || '—'], [t('source'), o.self ? t('self_reg') : t('staff_reg')]]) + (can('owners', 'e') ? '<div class="acts">' + btn('edit-oint', 'edit', t('edit'), 'ghost sm', o.id) + '</div>' : ''));
   if (tab === 'acct') h += (o.status === 'pending' && can('owners', 'e') ? card(t('approve_acc'), '<p class="muted">' + t('pending_staff') + '</p><div class="acts">' + btn('owner-activate', 'ok', t('approve_acc'), 'pri', o.id) + '</div>') : '') + accCard('o', o) +
-    (role() === 'admin' && !o.deleted ? card(t('erase_ot'), '<p class="muted">' + t('erase_op') + '</p><div class="acts">' + btn('erase-owner', 'trash', t('erase_btn'), 'bad', o.id) + '</div>') : '');
+    (can('erase', 'e') && !o.deleted ? card(t('erase_ot'), '<p class="muted">' + t('erase_op') + '</p><div class="acts">' + btn('erase-owner', 'trash', t('erase_btn'), 'bad', o.id) + '</div>') : '');
   return h;
 }
 function docSections(o, up) {
@@ -480,7 +480,7 @@ function pTasks() {
     var f = F('tasks'), me = role() === 'admin' ? 'admin' : S.user.id;
     var ks = D.tasks.filter(function (k) { return (!f.st || k.status === f.st) && (!f.mine || k.who === me) && matchQ(f.q, [k.en, k.ar, whoName(k.who)]); }).sort(function (a, b) { return a.due < b.due ? -1 : 1; });
     return ks.length ? '<div class="list">' + ks.map(function (k) {
-      var ok = role() === 'admin' || can('tasks', 'e') || k.who === me, od = k.status === 'open' && k.due < TODAY;
+      var ok = can('tasks', 'e') || k.who === me, od = k.status === 'open' && k.due < TODAY;
       return '<div class="row static task' + (k.status === 'done' ? ' done' : '') + '"><button class="tick' + (k.status === 'done' ? ' on' : '') + '"' + attr({ act: 'task-done', id: k.id }) + ' aria-pressed="' + (k.status === 'done') + '" aria-label="' + t('mark_done') + '"' + (ok ? '' : ' disabled') + '>' + icon('ok') + '</button><span class="rm"><span class="rt">' + nm(k) + '</span><span class="rs">' + whoName(k.who) + ' · ' + fd(k.due) + (k.link ? ' · ' + linkName(k.link) : '') + '</span></span><span class="rr">' + (od ? '<span class="bd bad">' + t('overdue') + '</span>' : '') + (k.link ? ib('open', 'chev', t('open'), { p: k.link.p, id: k.link.id }).replace('class="ib"', 'class="ib flipi"') : '') + '</span></div>';
     }).join('') + '</div>' : empty(t('no_tasks'), 'check');
   });
@@ -498,34 +498,40 @@ function pEmployees() {
     return es.length ? '<div class="list">' + es.map(function (e) { return row({ act: 'open', p: 'employee', id: e.id }, avatar(e), nm(e), tx(e, 'title') + ' · ' + tf('n_perms', { n: permCount(e) }), bd(e.on ? 'acc_on' : 'acc_off')); }).join('') + '</div>' : empty(t('no_results'), 'badge');
   });
 }
+/* What only the administrator could do before, one switch each */
+function optRows(e, ed) {
+  return '<h3 class="sh3">' + t('opt_t') + '</h3><p class="muted sm">' + t('opt_h') + '</p><div class="opts">' + MODS.filter(function (m) { return m[2]; }).map(function (m) {
+    var a = m[1], on = (e.perm[m[0]] || {})[a];
+    return '<label class="optrow"><span class="rm"><b>' + t('mod_' + m[0]) + '</b><small>' + t('modh_' + m[0]) + '</small></span><span class="cbx"><input type="checkbox" data-perm="' + e.id + '|' + m[0] + '|' + a + '"' + (on ? ' checked' : '') + (ed && role() === 'admin' ? '' : ' disabled') + '><span></span></span></label>';
+  }).join('') + '</div><div class="notice">' + icon('lock') + '<p>' + t('opt_keep') + '</p></div>';
+}
 function pEmployee() {
   var e = E(S.view.id); if (!e || !can('employees')) return deny();
-  var self = role() === 'staff' && S.user.id === e.id, ed = can('employees', 'e') && !self;
-  var h = ph(nm(e), tx(e, 'title') + ' · ' + bd(e.on ? 'acc_on' : 'acc_off'), ed ? btn('edit-emp', 'edit', t('edit'), 'ghost', e.id) : '', true, avatar(e, true));
+  var self = role() === 'staff' && S.user.id === e.id, ed0 = can('employees', 'e') && !self, ed = can('staff_rights', 'e') && !self && covers(e);
+  var h = ph(nm(e), tx(e, 'title') + ' · ' + bd(e.on ? 'acc_on' : 'acc_off'), ed0 ? btn('edit-emp', 'edit', t('edit'), 'ghost', e.id) : '', true, avatar(e, true));
   h += card(t('info'), kv([[t('email'), ltr(e.email)], [t('phone'), tel(e.phone)], [t('created'), fd(e.created)]])) + accCard('e', e);
   var tpl = '<label class="fl inline"><span>' + t('apply_tpl') + '</span><select data-tpl="' + e.id + '"' + (ed ? '' : ' disabled') + '><option value="">' + t('choose') + '</option>' + Object.keys(TPL).map(function (k) { return '<option value="' + k + '">' + t(k) + '</option>'; }).join('') + '</select></label>';
-  var mx = '<div class="scroll"><table class="tbl matrix"><thead><tr><th>' + t('feature') + '</th><th>' + t('a_v') + '</th><th>' + t('a_e') + '</th><th>' + t('a_c') + '</th></tr></thead><tbody>' + MODS.map(function (m) {
+  var mx = '<div class="scroll"><table class="tbl matrix"><thead><tr><th>' + t('feature') + '</th><th>' + t('a_v') + '</th><th>' + t('a_e') + '</th><th>' + t('a_c') + '</th></tr></thead><tbody>' + MODS.filter(function (m) { return !m[2]; }).map(function (m) {
     var p = e.perm[m[0]] || {};
     return '<tr><td class="name"><b>' + t('mod_' + m[0]) + '</b><small>' + t('modh_' + m[0]) + '</small></td>' + ['v', 'e', 'c'].map(function (a) {
       if (m[1].indexOf(a) < 0) return '<td class="na" aria-label="' + t('na') + '">—</td>';
-      var lim = role() !== 'admin' && (m[0] === 'employees' || m[0] === 'accounts');
-      return '<td><label class="cbx"><input type="checkbox" data-perm="' + e.id + '|' + m[0] + '|' + a + '"' + (p[a] ? ' checked' : '') + (ed && !lim ? '' : ' disabled') + ' aria-label="' + esc(t('mod_' + m[0]) + ' · ' + t('a_' + a)) + '"><span></span></label></td>';
+      return '<td><label class="cbx"><input type="checkbox" data-perm="' + e.id + '|' + m[0] + '|' + a + '"' + (p[a] ? ' checked' : '') + (ed && grantable(m[0], a) ? '' : ' disabled') + ' aria-label="' + esc(t('mod_' + m[0]) + ' · ' + t('a_' + a)) + '"><span></span></label></td>';
     }).join('') + '</tr>';
   }).join('') + '</tbody></table></div>';
-  h += card(t('permissions'), '<p class="muted">' + t('perm_hint') + '</p>' + (self ? '<div class="notice">' + icon('lock') + '<p>' + t('perm_self') + '</p></div>' : '') + '<div class="tplrow">' + tpl + (ed ? btn('perm-all', 'ok', t('pall'), 'ghost sm', e.id) + btn('perm-none', 'x', t('pnone'), 'ghost sm', e.id) : '') + '</div>' + mx + '<div class="notice">' + icon('shield') + '<p>' + t('perm_server') + '</p></div>');
+  h += card(t('permissions'), '<p class="muted">' + t('perm_hint') + '</p>' + (self ? '<div class="notice">' + icon('lock') + '<p>' + t('perm_self') + '</p></div>' : '') + '<div class="tplrow">' + tpl + (ed ? btn('perm-all', 'ok', t('pall'), 'ghost sm', e.id) + btn('perm-none', 'x', t('pnone'), 'ghost sm', e.id) : '') + '</div>' + mx + optRows(e, ed) + '<div class="notice">' + icon('shield') + '<p>' + t('perm_server') + '</p></div>');
   return h;
 }
 
-/* ---------- Settings (admin only) ---------- */
+function logCard() { return card(t('activity'), D.log.length ? '<div class="list flat">' + D.log.slice(0, 40).map(function (x) { return srow('<span class="si">' + icon('clock') + '</span>', fill(t('log_' + x.k), escAll(ar() && x.o.na ? Object.assign({}, x.o, { n: x.o.na }) : x.o)), whoName(x.who) + ' · ' + x.at, ''); }).join('') + '</div>' : empty(t('no_activity'), 'clock')); }
+/* ---------- Settings: each card for whoever holds its option ---------- */
 function pSettings() {
-  if (role() !== 'admin') return deny();
+  if (!setMay()) return deny(); var may = can('settings', 'e');
   var h = ph(t('n_settings'), t('settings_sub'));
-  h += card(t('rate_t'), '<div class="g2 end">' + fm('rate', t('rate_l'), D.rate) + '<button class="btn pri" data-act="save-rate">' + t('save') + '</button></div>');
-  h += card(t('paysetup'), fi('acct', t('acct'), D.acct) + '<div class="qrrow"><div class="qr">' + (D.qr ? '<img src="' + D.qr + '" alt="QR">' : 'QR') + '</div>' + ffile('qr', t('qrup'), 'image/*') + '</div><div class="acts"><button class="btn pri" data-act="save-acct">' + t('save') + '</button></div>');
-  h += areaCard();
-  h += critCard();
+  if (may) h += card(t('rate_t'), '<div class="g2 end">' + fm('rate', t('rate_l'), D.rate) + '<button class="btn pri" data-act="save-rate">' + t('save') + '</button></div>');
+  if (may) h += card(t('paysetup'), fi('acct', t('acct'), D.acct) + '<div class="qrrow"><div class="qr">' + (D.qr ? '<img src="' + D.qr + '" alt="QR">' : 'QR') + '</div>' + ffile('qr', t('qrup'), 'image/*') + '</div><div class="acts"><button class="btn pri" data-act="save-acct">' + t('save') + '</button></div>');
+  if (may) h += areaCard() + critCard();
   h += card(t('legal'), '<div class="list flat">' + [['priv', 'priv'], ['terms', 'terms'], ['del', 'del_page']].map(function (k) { return row({ act: 'legal', k: k[0] }, '<span class="si">' + icon('shield') + '</span>', t(k[1]), k[0] === 'del' ? t('del_page_s') : t('in_app_page'), ''); }).join('') + '</div>' + kv([[t('support'), ltr(D.phone) + ' <small class="muted">' + t('demoph') + '</small>']]));
-  h += card(t('activity'), D.log.length ? '<div class="list flat">' + D.log.slice(0, 40).map(function (x) { return srow('<span class="si">' + icon('clock') + '</span>', fill(t('log_' + x.k), escAll(ar() && x.o.na ? Object.assign({}, x.o, { n: x.o.na }) : x.o)), whoName(x.who) + ' · ' + x.at, ''); }).join('') + '</div>' : empty(t('no_activity'), 'clock'));
+  if (can('audit')) h += logCard();
   return h;
 }
 function escAll(o) { var r = {}; for (var k in o) r[k] = esc(o[k]); return r; }

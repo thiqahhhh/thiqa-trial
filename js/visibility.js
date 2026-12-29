@@ -6,7 +6,7 @@
   var LV = window.LIVE, F = LV.fin, rpc = F.rpc, cached = F.cached;
   var FL = ['occ', 'name', 'contact', 'dates', 'rent', 'status', 'history', 'receipts', 'accounts'];
   var TX = {
-    n_vis: ['Who sees what', 'صلاحيات الاطلاع'], vs_sub: ['Only you decide what each owner and employee sees', 'أنت وحدك تحدد ما يراه كل مالك وكل موظف'],
+    n_vis: ['Who sees what', 'صلاحيات الاطلاع'], mod_visibility: ['Who sees what', 'صلاحيات الاطلاع'], modh_visibility: ['What each owner and employee sees, and who works in which building. Shows others only what is shown to them. For employees it needs Employee management', 'ما يراه كل مالك وموظف، ومن يعمل في أي بناية. ولا يُظهر لغيره ما هو محجوب عنه. وللموظفين يحتاج إدارة الموظفين'], vs_sub: ['Decide what each owner and employee sees', 'حدد ما يراه كل مالك وكل موظف'],
     vs_own: ['Owners', 'المالكون'], vs_emp: ['Employees', 'الموظفون'],
     vs_occ: ['Occupied or vacant', 'مؤجرة أو شاغرة'], vs_name: ['Tenant name', 'اسم المستأجر'], vs_contact: ['Tenant phone and email', 'هاتف المستأجر وبريده'], vs_dates: ['Move-in and lease dates', 'تواريخ السكن والعقد'],
     vs_rent: ['Rental amounts', 'مبالغ الإيجار'], vs_status: ['Payment status (paid, late)', 'حالة الدفع (مدفوع، متأخر)'], vs_history: ['Payment history', 'سجل الدفعات'], vs_receipts: ['Receipts', 'الإيصالات'], vs_accounts: ['Accounts and reports', 'الحسابات والتقارير'],
@@ -89,27 +89,19 @@
     };
   });
 
-  /* Rights are given by the administrator alone (the server refuses anyone else): the same boxes stay visible to an employee, not changeable */
-  var pEmployee0 = PAGES.employee;
-  PAGES.employee = window.pEmployee = function () {
-    var h = pEmployee0(); if (role() !== 'staff') return h;
-    return h.replace(/<input type="checkbox" data-perm="[^>]*>/g, function (z) { return / disabled/.test(z) ? z : z.replace('<input', '<input disabled'); }).replace(/(<select data-tpl="[^"]*")(?! disabled)/, '$1 disabled').replace(/<button class="btn[^>]*data-act="perm-(all|none)".*?<\/button>/g, '');
-  };
-  var addEmp0 = A['add-emp']; A['add-emp'] = function (d) { var r = addEmp0(d), e = role() === 'staff' && document.getElementById('f_etp'); if (e) { e.value = ''; e.disabled = true; } return r; };
-
   /* ================= The administrator's screen ================= */
-  ROLEP.vis = ['admin']; ROLEP.visp = ['admin']; PARENT.visp = 'vis'; DEF.vis = { q: '' };
+  MODS.push(['visibility', 'e', 1]); ROLEP.vis = ['admin', 'staff']; ROLEP.visp = ['admin', 'staff']; PARENT.visp = 'vis'; DEF.vis = { q: '' };
   var navItems0 = window.navItems;
   window.navItems = function () {
     var items = navItems0(), r = role();
-    if (r === 'admin') { var i = items.findIndex(function (x) { return x[0] === 'settings'; }); items.splice(i < 0 ? items.length : i, 0, ['vis', 'eye', 'n_vis', 1, 'g_co']); }
+    if (can('visibility', 'e')) { var i = items.findIndex(function (x) { return x[0] === 'settings'; }); items.splice(i < 0 ? items.length : i, 0, ['vis', 'eye', 'n_vis', 1, 'g_co']); }
     if (lim() && (r === 'owner' || r === 'staff')) items = items.filter(function (x) { return !shut(x[0]); });
     return items;
   };
   /* How many people wait for a decision: new ones with nothing opened, and earlier ones not reviewed */
-  LV.visCount = async function () { var b = {}; (await LV.q('visibility_rules')).forEach(function (r) { if (!r.building_id) b[r.owner_id || r.employee_id] = r; }); LV.visN = D.owners.concat(D.employees).filter(function (p) { return !p.deleted && todo({ base: b }, p.id); }).length; };
+  LV.visCount = async function () { var b = {}; (await LV.q('visibility_rules')).forEach(function (r) { if (!r.building_id) b[r.owner_id || r.employee_id] = r; }); LV.visN = D.owners.concat(D.employees.filter(covers)).filter(function (p) { return !p.deleted && todo({ base: b }, p.id); }).length; };
   var badge0 = window.badgeFor;
-  window.badgeFor = function (p) { return p === 'vis' && role() === 'admin' && LV.visN > 0 ? '<em class="nb">' + LV.visN + '</em>' : badge0(p); };
+  window.badgeFor = function (p) { return p === 'vis' && can('visibility', 'e') && LV.visN > 0 ? '<em class="nb">' + LV.visN + '</em>' : badge0(p); };
   var sel = {};
   function data() {
     return cached('vis', async function () {
@@ -120,7 +112,8 @@
       return x;
     });
   }
-  function people(k0) { return (k0 === 'emp' ? D.employees : D.owners).filter(function (x) { return !x.deleted; }); }
+  /* (an employee with this option does not find themselves here, nor somebody with more rights than they have) */
+  function people(k0) { return (k0 === 'emp' ? D.employees.filter(covers) : D.owners).filter(function (x) { return !x.deleted; }); }
   function isEmp(id) { return !!E(id); }
   function P1(id) { return E(id) || O(id); }
   function key(ids) { return { owners: ids.filter(function (i) { return !isEmp(i); }), employees: ids.filter(isEmp) }; }
@@ -135,9 +128,9 @@
   function shown() { var f = window.F('vis'); return people(tab()).filter(function (p) { return matchQ(f.q, [p.en, p.ar, p.phone, p.titleEn, p.titleAr]); }); }
 
   function pVis() {
-    if (role() !== 'admin') return deny();
+    if (!can('visibility', 'e')) return deny();
     var x = data(), h = ph(t('n_vis'), t('vs_sub')); if (!x || x.e) return h + F.wait(x); x = x.d;
-    var old = D.owners.concat(D.employees).filter(function (p) { return !p.deleted && todo(x, p.id) === 'vs_kept'; });
+    var old = D.owners.concat(D.employees.filter(covers)).filter(function (p) { return !p.deleted && todo(x, p.id) === 'vs_kept'; });
     if (old.length) h += card(t('vs_rev_t'), '<p class="muted">' + tf('vs_rev_p', { n: old.length }) + '</p><div class="acts">' + btn('vis-keep', 'ok', t('vs_rev_ok'), 'pri', 'all') + '</div>');
     h += seg('vis', [['own', t('vs_own') + ' · ' + people('own').length], ['emp', t('vs_emp') + ' · ' + people('emp').length]], tab()) + tbar('vis', t(tab() === 'emp' ? 'search_emp' : 'search_owners'));
     return h + results(function () {
@@ -153,7 +146,7 @@
   function st1(v0) { return '<span class="bd ' + (v0 ? 'ok' : 'mute') + '">' + t(v0 ? 'vs_yes' : 'vs_no') + '</span>'; }
   function place(r) { var b = B(r.building_id), u = r.unit_id && U(r.unit_id); return u ? unitName(u) : b ? nm(b) : t('building'); }
   function pVisp() {
-    if (role() !== 'admin') return deny(); var id = S.view.id, p = P1(id); if (!p) return deny();
+    if (!can('visibility', 'e')) return deny(); var id = S.view.id, p = P1(id); if (!p || (isEmp(id) && !covers(p))) return deny();
     var x = data(), em = isEmp(id), h = ph(nm(p), t(em ? 'r_staff' : 'r_owner'), '', true); if (!x || x.e) return h + F.wait(x); x = x.d;
     if (todo(x, id) === 'vs_kept') h += '<div class="notice gold">' + icon('clock') + '<div><b>' + t('vs_kept') + '</b><p>' + btn('vis-keep', 'ok', t('vs_keep'), 'ghost sm', id) + '</p></div></div>';
     if (em) {
@@ -169,6 +162,8 @@
     return h + '<div class="acts">' + btn('vis-reset', 'lock', t('vs_reset'), 'ghost', id) + '</div>';
   }
   PAGES.vis = pVis; PAGES.visp = pVisp;
+  F.vis = { data: data, asg: asg, sum: sum, none: function (x, id) { return !(E(id).allB || (x.bs[id] || []).length || (x.us[id] || []).length); }, some: function (x, id) { return FL.some(function (f) { return has(x, id, f); }); },
+    full: function (x, id) { return E(id).allB && FL.every(function (f) { return has(x, id, f); }) && !(x.exc[id] || []).length; } };
 
   /* ---------- What they see ---------- */
   function chosen(d) { return d.id ? [d.id] : people(tab()).filter(function (p) { return sel[p.id]; }).map(function (p) { return p.id; }); }
@@ -224,7 +219,7 @@
     else { p.buildings = [r.building_id]; p.only = 'building'; } /* the settings of its units are listed on their own and stay */
     LV.run(async function () { await rpc('set_visibility', { p: p }); F.clear(); return { ok: t('vs_saved') }; }); return 'keep'; };
   A['vis-reset'] = function (d) { var ids = chosen(d); if (!ids.length) return 'keep'; ask(t('vs_reset'), tf('vs_reset_p', { n: names(ids) }), t('vs_reset'), function () { setTimeout(function () { LV.run(async function () { await rpc('set_visibility', { p: Object.assign(key(ids), { action: 'reset' }) }); sel = {}; F.clear(); return { ok: t('vs_saved') }; }); }, 0); }, 'bad'); return 'keep'; };
-  A['vis-keep'] = function (d) { var x = data(); if (!x || !x.d) return 'keep'; var ids = d.id === 'all' ? D.owners.concat(D.employees).filter(function (p) { return !p.deleted && todo(x.d, p.id) === 'vs_kept'; }).map(function (p) { return p.id; }) : [d.id];
+  A['vis-keep'] = function (d) { var x = data(); if (!x || !x.d) return 'keep'; var ids = d.id === 'all' ? D.owners.concat(D.employees.filter(covers)).filter(function (p) { return !p.deleted && todo(x.d, p.id) === 'vs_kept'; }).map(function (p) { return p.id; }) : [d.id];
     LV.run(async function () { await rpc('set_visibility', { p: Object.assign(key(ids), { action: 'keep' }) }); F.clear(); return { ok: t('vs_rev_done') }; }); return 'keep'; };
 
   /* ---------- Buildings and units of employees ---------- */

@@ -50,7 +50,10 @@ var TY = ['apt', 'house', 'villa', 'shop', 'office', 'clinic'], AM = ['elev', 'g
 /* Permission modules and which actions each one has: v view, e edit, c create */
 var MODS = [['buildings', 'vec'], ['tenants', 'vec'], ['owners', 'vec'], ['payments', 'vec'], ['maintenance', 'vec'],
   ['ratings', 'vec'], ['documents', 'vc'], ['listings', 'vec'], ['reports', 'v'], ['inbox', 've'], ['notifications', 'c'],
-  ['tasks', 'vec'], ['employees', 'vec'], ['accounts', 'vec']];
+  ['tasks', 'vec'], ['employees', 'vec'], ['accounts', 'vec'],
+  /* What only the administrator could do before: each is given on its own, and only by the administrator (the third value marks them) */
+  ['settings', 'e', 1], ['maint_approve', 'e', 1], ['staff_rights', 'e', 1], ['audit', 'v', 1], ['erase', 'e', 1]];
+function isOpt(m) { return m === 'employees' || m === 'accounts' || MODS.some(function (x) { return x[0] === m && x[2]; }); }
 function P(s) { var o = {}; s.split(' ').forEach(function (x) { var q = x.split(':'); o[q[0]] = {}; q[1].split('').forEach(function (a) { o[q[0]][a] = 1; }); }); return o; }
 var TPL = {
   tpl_reg: 'buildings:vec owners:vec listings:vec documents:vc',

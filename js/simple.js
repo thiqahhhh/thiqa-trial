@@ -46,10 +46,10 @@
   ];
   function uid() { return LV.me ? LV.me.id || LV.me.username || '' : ''; }
   function mem(k0, val) { try { if (val === undefined) return localStorage.getItem(k0); localStorage.setItem(k0, val); } catch (e) { S[k0] = val === undefined ? S[k0] : val; return S[k0]; } }
-  /* The administrator and employees start with the simple view; a chief accountant (permission on the company books) starts with the full one. */
+  /* The administrator and employees start with the simple view; a chief accountant (permission on the company books) starts with the full one, unless they hold the administrator's options as well. */
   F.simple = function () {
     if (role() !== 'admin' && role() !== 'staff') return false;
-    var x = mem('thq_acc_view:' + uid()) || mem('thq_acc_view'); return x ? x !== 'full' : !(role() === 'staff' && can('ledger', 'c'));
+    var x = mem('thq_acc_view:' + uid()) || mem('thq_acc_view'); return x ? x !== 'full' : !(role() === 'staff' && can('ledger', 'c') && !can('money_rules', 'e'));
   };
   A['fin-view'] = function (d) { mem('thq_acc_view:' + uid(), d.v); S.tab.fin = 'dash'; S.f.fin = null; F.clear(); if (S.view.p !== 'finance') { closeSheet(); navTo('finance'); return 'keep'; } window.scrollTo(0, 0); };
   A['fin-words'] = function () { sheet({ title: t('wd_t'), body: '<dl class="wds">' + WORDS.map(function (w) { var i = ar() ? 1 : 0; return '<dt>' + w[0][i] + '</dt><dd>' + w[1][i] + '</dd>'; }).join('') + '</dl>' }); return 'keep'; };

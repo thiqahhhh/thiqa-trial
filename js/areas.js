@@ -57,7 +57,7 @@ A['area-save'] = function (d) {
 /* The administrator's list on the settings page */
 function areaCard() {
   var out = []; GV.forEach(function (g, gi) { g[2].forEach(function (d, di) { if (d[2] && !d[3]) { var n = areaCount(gi, di); out.push(srow('<span class="si">' + icon('pin') + '</span>', areaNm(d), esc(ar() ? g[1] : g[0]) + (n ? ' · ' + tf('ar_used', { n: n }) : ''), n ? '' : ib('area-del', 'trash', t('ar_del') + ' ' + areaRaw(d), { g: gi, d: di }))); } }); });
-  return card(t('ar_t'), '<p class="muted">' + t('ar_p') + '</p>' + (out.length ? '<div class="list flat">' + out.join('') + '</div>' : '<p class="muted">' + t('ar_none') + '</p>') + '<div class="acts">' + btn('area-add', 'plus', t('ar_add'), 'ghost sm') + '</div>');
+  return card(t('ar_t'), '<p class="muted">' + t('ar_p') + '</p>' + (out.length ? '<div class="list flat">' + out.join('') + '</div>' : '<p class="muted">' + t('ar_none') + '</p>') + (areaMay() ? '<div class="acts">' + btn('area-add', 'plus', t('ar_add'), 'ghost sm') + '</div>' : ''));
 }
 A['area-add'] = function () {
   if (!areaMay()) return 'keep';
@@ -66,6 +66,6 @@ A['area-add'] = function () {
 };
 var areaDrop = function (g, d) { GV[g][2][d][3] = 1; toast(t('saved')); };
 A['area-del'] = function (d) {
-  if (role() !== 'admin') return 'keep'; var g = +d.g, i = +d.d, x = GV[g][2][i]; if (areaCount(g, i)) { toast(t('ar_busy'), 'bad'); return 'keep'; }
+  if (!can('settings', 'e')) return 'keep'; var g = +d.g, i = +d.d, x = GV[g][2][i]; if (areaCount(g, i)) { toast(t('ar_busy'), 'bad'); return 'keep'; }
   ask(t('ar_del'), tf('ar_del_p', { n: areaNm(x) }), t('ar_del'), function () { areaDrop(g, i); }, 'bad'); return 'keep';
 };

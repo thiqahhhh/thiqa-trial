@@ -212,12 +212,12 @@ A['lease-end'] = function (d) {
   return 'keep';
 };
 A.erase = function (d) {
-  if (role() !== 'admin') { toast(t('noperm'), 'bad'); return 'keep'; }
+  if (!can('erase', 'e')) { toast(t('noperm'), 'bad'); return 'keep'; }
   var x = TN(d.id); ask(t('erase_t'), t('erase_confirm'), t('erase_btn'), function () { eraseTenant(x); toast(t('erased')); }, 'bad'); return 'keep';
 };
 
 A['erase-owner'] = function (d) {
-  if (role() !== 'admin') { toast(t('noperm'), 'bad'); return 'keep'; }
+  if (!can('erase', 'e')) { toast(t('noperm'), 'bad'); return 'keep'; }
   var o = O(d.id); if (D.buildings.some(function (b) { return b.ownerId === o.id; })) { toast(t('erase_o_blds'), 'bad'); return 'keep'; }
   ask(t('erase_ot'), t('erase_confirm'), t('erase_btn'), function () { eraseOwner(o); toast(t('erased')); }, 'bad'); return 'keep';
 };
@@ -322,7 +322,7 @@ A['replace-doc'] = function (d) {
 /* ---------- Buildings and units ---------- */
 function bldgForm(b) {
   b = b || {}; return g2(fi('bn', t('bname') + ' (EN) *', b.en) + fi('ba', t('bname') + ' (عربي)', b.ar, 'text', ' dir="rtl" lang="ar"')) + ptFields(b.id ? b.ty : 'apt', b.id ? t('pt_mixed') : '') + areaField('bl', b.id ? b.g + '|' + b.d : '0|0') + g2(fi('bae', t('address') + ' (EN)', b.addrEn) + fi('baa', t('address') + ' (عربي)', b.addrAr, 'text', ' dir="rtl" lang="ar"')) +
-    fsel('bo', t('owner'), ownerOpts(), b.ownerId || '') + (b.id ? '' : g2(fi('bf', t('floors') + ' *', 3, 'number', ' min="1" max="40"') + fi('bp', t('per_floor') + ' *', 2, 'number', ' min="1" max="12"')) + g2(fm('br', t('def_rent') + ' *', 500) + curSel('bc', 'USD')) + fck('blist', t('list_vacant'), true)) +
+    fsel('bo', t('owner'), ownerOpts(), b.ownerId || '', b.id && !can('money_rules', 'e') ? ' disabled' : '') + (b.id ? '' : g2(fi('bf', t('floors') + ' *', 3, 'number', ' min="1" max="40"') + fi('bp', t('per_floor') + ' *', 2, 'number', ' min="1" max="12"')) + g2(fm('br', t('def_rent') + ' *', 500) + curSel('bc', 'USD')) + fck('blist', t('list_vacant'), true)) +
     '<h3 class="sh3">' + t('amenities') + '</h3>' + amenBoxes(b.am);
 }
 A['add-building'] = function () {
@@ -392,7 +392,7 @@ A.maint = function (d) {
   var m = find(D.maint, d.id), r = role(); if (!m) return 'keep';
   var okV = can('maintenance') || (r === 'owner' && ownsB(m.b)) || (r === 'tenant' && m.t === S.user.id); if (!okV) { toast(t('noperm'), 'bad'); return 'keep'; }
   var u = m.u && U(m.u), acts = '', ed = can('maintenance', 'e');
-  if (m.status === 'awaiting' && ((r === 'owner' && ownsB(m.b)) || (r === 'admin' && !B(m.b).ownerId))) acts += btn('m-approve', 'ok', t('approve'), 'pri', m.id) + btn('m-reject', 'x', t('reject'), 'ghost', m.id);
+  if (m.status === 'awaiting' && ((r === 'owner' && ownsB(m.b)) || (can('maint_approve', 'e') && !B(m.b).ownerId))) acts += btn('m-approve', 'ok', t('approve'), 'pri', m.id) + btn('m-reject', 'x', t('reject'), 'ghost', m.id);
   if (ed && m.status === 'new') acts += btn('m-quote', 'wallet', t('send_quote'), 'pri', m.id) + btn('m-start', 'wrench', t('start_now'), 'ghost', m.id) + btn('m-reject', 'x', t('reject'), 'ghost', m.id);
   if (ed && m.status === 'progress') acts += btn('m-done', 'ok', t('mark_done'), 'pri', m.id);
   if (ed && m.status !== 'rejected') acts += btn('m-photos', 'upload', t('add_photos'), 'ghost', m.id);
@@ -401,7 +401,7 @@ A.maint = function (d) {
     (m.imgs.length ? '<div class="pgrid">' + m.imgs.map(function (x) { return '<img src="' + x.src + '" alt="' + esc(x.n) + '">'; }).join('') + '</div>' : '') + (acts ? '<div class="acts">' + acts + '</div>' : '') + (r === 'owner' && m.status === 'awaiting' ? '<p class="muted sm">' + t('approve_p') + '</p>' : '') });
   return 'keep';
 };
-function mOwnerOk(m) { var r = role(); return (r === 'owner' && ownsB(m.b)) || (r === 'admin' && !B(m.b).ownerId); }
+function mOwnerOk(m) { var r = role(); return (r === 'owner' && ownsB(m.b)) || (can('maint_approve', 'e') && !B(m.b).ownerId); }
 A['m-approve'] = function (d) { var m = find(D.maint, d.id); if (!mOwnerOk(m)) { toast(t('noperm'), 'bad'); return 'keep'; } m.status = 'progress'; m.ok = TODAY; lg('maint_ok', B(m.b), { d: m.en }); closeSheet(); toast(t('maint_approved')); };
 A['m-reject'] = function (d) {
   var m = find(D.maint, d.id); if (!(mOwnerOk(m) || (can('maintenance', 'e') && m.status === 'new'))) { toast(t('noperm'), 'bad'); return 'keep'; }
@@ -499,7 +499,9 @@ A['delete-me'] = function () {
 
 /* ---------- Employees and permissions ---------- */
 function empForm(e) { e = e || {}; return g2(fi('en', t('full_name') + ' *', e.en) + fi('ea', t('name_ar'), e.ar, 'text', ' dir="rtl" lang="ar"')) + g2(fi('ee', t('email') + ' *', e.email, 'email', ' dir="ltr"') + fi('ep', t('phone'), e.phone, 'tel', ' dir="ltr"')) + g2(fi('et', t('job') + ' (EN)', e.titleEn) + fi('eta', t('job') + ' (عربي)', e.titleAr, 'text', ' dir="rtl" lang="ar"')); }
-function grantable(m, a) { return role() === 'admin' || (m !== 'employees' && m !== 'accounts' && can(m, a)); }
+function grantable(m, a) { return role() === 'admin' || (can('staff_rights', 'e') && !isOpt(m) && can(m, a)); }
+/* May I change this employee? Never myself, never somebody who may do more than I may. The server decides again, with what each of us sees. */
+function covers(x) { return role() === 'admin' || (role() === 'staff' && x.id !== S.user.id && !(x.allB && !emp().allB) && MODS.every(function (m) { return m[1].split('').every(function (a) { return !(x.perm[m[0]] || {})[a] || can(m[0], a); }); })); }
 A['add-emp'] = function () {
   if (!guard('employees', 'c')) return 'keep';
   sheet({ title: t('add_emp'), wide: 1, body: empForm() + fsel('etp', t('apply_tpl'), [['', t('no_perms')]].concat(Object.keys(TPL).map(function (k) { return [k, t(k)]; })), '') + '<p class="muted sm">' + t('emp_after') + '</p>' + accSection('e'), onOk: function () {
@@ -516,15 +518,15 @@ A['edit-emp'] = function (d) {
   var x = E(d.id); sheet({ title: t('edit'), wide: 1, body: empForm(x), onOk: function () { var n = v('en'), e = v('ee').toLowerCase(); if (!n || !okEmail(e)) return t('need_fields'); if (D.employees.some(function (z) { return z !== x && z.email === e; })) return t('dup_email'); x.en = n; x.ar = v('ea'); x.email = e; x.phone = v('ep'); x.titleEn = v('et'); x.titleAr = v('eta'); toast(t('saved')); } });
   return 'keep';
 };
-function permEdit(id) { if (!guard('employees', 'e')) return null; if (role() === 'staff' && S.user.id === id) { toast(t('perm_self'), 'bad'); return null; } return E(id); }
+function permEdit(id) { if (role() === 'staff' && S.user.id === id) { toast(t('perm_self'), 'bad'); return null; } if (!guard('staff_rights', 'e')) return null; if (!covers(E(id))) { toast(t('perm_more'), 'bad'); return null; } return E(id); }
 A['perm-all'] = function (d) { var x = permEdit(d.id); if (!x) return 'keep'; MODS.forEach(function (m) { m[1].split('').forEach(function (a) { if (grantable(m[0], a)) { x.perm[m[0]] = x.perm[m[0]] || {}; x.perm[m[0]][a] = 1; } }); }); lg('perm', x); toast(t('perm_saved')); };
 A['perm-none'] = function (d) { var x = permEdit(d.id); if (!x) return 'keep'; x.perm = {}; lg('perm', x); toast(t('perm_saved')); };
 
 /* ---------- Settings ---------- */
-A['save-rate'] = function () { if (role() !== 'admin') { toast(t('noperm'), 'bad'); return 'keep'; } var r = num('rate'); if (r < 100 || r > 100000) { toast(t('bad_rate'), 'bad'); return 'keep'; } D.rate = r; lg('rate_set', null, { r: r }); toast(t('saved')); };
-A['save-acct'] = function () { if (role() !== 'admin') { toast(t('noperm'), 'bad'); return 'keep'; } var a = v('acct'); if (!a) { toast(t('need_fields'), 'bad'); return 'keep'; } D.acct = a; var q = (PF.qr || [])[0]; if (q && q.src) D.qr = q.src; toast(t('saved')); };
-A['crit-edit'] = function (d) { if (role() !== 'admin') return 'keep'; var c = D.criteria.find(function (z) { return z.k === d.id; }); sheet({ title: t('rename'), body: fi('ce', 'English *', c.en) + fi('ca', 'العربية *', c.ar, 'text', ' dir="rtl" lang="ar"'), onOk: function () { if (!v('ce') || !v('ca')) return t('need_fields'); c.en = v('ce'); c.ar = v('ca'); toast(t('saved')); } }); return 'keep'; };
-A['crit-add'] = function () { if (role() !== 'admin') return 'keep'; sheet({ title: t('add_crit'), body: fi('ce', 'English *', '') + fi('ca', 'العربية *', '', 'text', ' dir="rtl" lang="ar"'), onOk: function () { if (!v('ce') || !v('ca')) return t('need_fields'); D.criteria.push({ k: 'c' + (++D.seq), en: v('ce'), ar: v('ca'), on: true }); toast(t('saved')); } }); return 'keep'; };
+A['save-rate'] = function () { if (!can('settings', 'e')) { toast(t('noperm'), 'bad'); return 'keep'; } var r = num('rate'); if (r < 100 || r > 100000) { toast(t('bad_rate'), 'bad'); return 'keep'; } D.rate = r; lg('rate_set', null, { r: r }); toast(t('saved')); };
+A['save-acct'] = function () { if (!can('settings', 'e')) { toast(t('noperm'), 'bad'); return 'keep'; } var a = v('acct'); if (!a) { toast(t('need_fields'), 'bad'); return 'keep'; } D.acct = a; var q = (PF.qr || [])[0]; if (q && q.src) D.qr = q.src; toast(t('saved')); };
+A['crit-edit'] = function (d) { if (!can('settings', 'e')) return 'keep'; var c = D.criteria.find(function (z) { return z.k === d.id; }); sheet({ title: t('rename'), body: fi('ce', 'English *', c.en) + fi('ca', 'العربية *', c.ar, 'text', ' dir="rtl" lang="ar"'), onOk: function () { if (!v('ce') || !v('ca')) return t('need_fields'); c.en = v('ce'); c.ar = v('ca'); toast(t('saved')); } }); return 'keep'; };
+A['crit-add'] = function () { if (!can('settings', 'e')) return 'keep'; sheet({ title: t('add_crit'), body: fi('ce', 'English *', '') + fi('ca', 'العربية *', '', 'text', ' dir="rtl" lang="ar"'), onOk: function () { if (!v('ce') || !v('ca')) return t('need_fields'); D.criteria.push({ k: 'c' + (++D.seq), en: v('ce'), ar: v('ca'), on: true }); toast(t('saved')); } }); return 'keep'; };
 
 /* ---------- Tenant actions ---------- */
 A['t-pay'] = function () {
@@ -590,7 +592,7 @@ document.addEventListener('change', function (e) {
     lg('perm', x); toast(t('perm_saved')); render(); return;
   }
   if ((a = el.getAttribute('data-tpl'))) { var y = permEdit(a); if (!y || !el.value) return; var pm = P(TPL[el.value]); for (var m in pm) for (var ac in pm[m]) if (!grantable(m, ac)) delete pm[m][ac]; y.perm = pm; lg('perm', y); toast(t('perm_saved')); render(); return; }
-  if ((a = el.getAttribute('data-crit'))) { if (role() !== 'admin') return; D.criteria.find(function (c) { return c.k === a; }).on = el.checked; toast(t('saved')); render(); return; }
+  if ((a = el.getAttribute('data-crit'))) { if (!can('settings', 'e')) return; D.criteria.find(function (c) { return c.k === a; }).on = el.checked; toast(t('saved')); render(); return; }
   if ((a = el.getAttribute('data-ls'))) { if (!guard('listings', 'e')) { render(); return; } D.listings.find(function (z) { return z.id == a; }).st = el.value; toast(t('saved')); return; }
   if ((a = el.getAttribute('data-lo'))) { if (!guard('listings', 'e')) { render(); return; } D.listings.find(function (z) { return z.id == a; }).of = Math.max(0, Math.min(50, +el.value || 0)); toast(t('saved')); return; }
   if (el.getAttribute('data-accw')) { var w = document.getElementById('accw'); if (w) w.hidden = !el.checked; return; }

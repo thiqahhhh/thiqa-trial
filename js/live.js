@@ -114,6 +114,8 @@
   ].concat(SRV_AR);
   var SRV_RE = [[/^account \S+ cannot be posted to/i, 'لا يُرحَّل على حساب رئيسي؛ اختر حسابًا فرعيًا.'], [/^account \S+ is moved only by the app/i, 'هذا الحساب يتحرك من التطبيق فقط (أموال المالكين أو العمولة).'], [/^choose an? \S+ account/i, 'اختر حسابًا من النوع الصحيح.']];
   SRV_AR = SRV_AR.concat([["only the administrator changes this policy", "فقط المدير يغيّر هذه السياسة."], ["only the administrator can reopen a closed month", "فقط المدير يعيد فتح شهر مغلق."],
+    ["only the administrator grants this", "المدير وحده يمنح هذه الصلاحية."], ["nobody changes their own", "لا يمكن لأحد تغيير صلاحياته أو بناياته بنفسه."],
+    ["you cannot change this for somebody who has more than you, or give more than you have", "لا يمكنك تعديل من عنده أكثر منك، ولا منح ما ليس عندك."], ["you cannot grant a right you do not hold", "لا يمكنك منح صلاحية ليست عندك."],
     ["only the administrator", "هذا الإجراء للمدير فقط."], ["the percentage must be between 0 and 100", "النسبة يجب أن تكون بين 0 و100."],
     ["choose how the commission is calculated", "اختر طريقة احتساب العمولة."], ["choose the month the rate starts", "اختر شهر بدء النسبة."], ["start month too far ahead", "شهر البدء بعيد جدًا."],
     ["a new rate starts this month or later; past months keep their rate", "النسبة الجديدة تبدأ من هذا الشهر أو بعده؛ الأشهر السابقة تبقى على نسبتها."],
@@ -307,7 +309,7 @@
     var org = R[0][0] || {}, rates = R[1], owners = R[2], blds = R[3], units = R[4], tens = R[5], leases = R[6], pays = R[7], maint = R[8], docs = R[9], nts = R[10],
       emps = R[11], perms = R[12], profs = R[13], cons = R[14], crit = R[15], tasks = R[16], notes = R[17], reqs = R[18], msgs = R[19], oint = R[20] || [];
     blank(); LV.me = me; areaSync((R[21] || []).sort(function (a, b) { return a.created_at < b.created_at ? -1 : 1; }));
-    LV.apprN = me.kind === 'admin' ? ((await rpc('list_expense_approvals', { p_status: 'pending' })) || []).length : 0;
+    LV.apprN = me.kind === 'admin' || /e/.test((me.permissions || {}).finance_approve || '') ? ((await rpc('list_expense_approvals', { p_status: 'pending' })) || []).length : 0;
     D.orgName = org.name || ''; D.acct = org.payment_account || ''; D.org = org; D.phone = org.support_phone || ''; D.supportEmail = org.support_email || '';
     rates.sort(function (a, b) { return a.effective_at < b.effective_at ? 1 : -1; }); if (rates[0]) D.rate = +rates[0].iqd_per_usd;
 
@@ -439,7 +441,7 @@
         });
       }
     }
-    if (me.kind === 'admin') await LV.visCount();
+    if (me.kind === 'admin' || /e/.test((me.permissions || {}).visibility || '')) await LV.visCount();
     if (lim) LV.masked({ buildings: blds, units: units, tenants: tens, leases: leases, payments: pays, states: await rpcAll('seen_rent_states') });
     S.user = { role: me.kind, id: me.kind === 'staff' ? me.employee_id : me.kind === 'owner' ? me.owner_id : me.kind === 'tenant' ? me.tenant_id : null };
     if (me.consents && me.consents.gate_open) S.cons[ukey()] = 1; else delete S.cons[ukey()];
@@ -616,7 +618,7 @@
   /* Support contact comes from the company settings; no sample number */
   window.support = function () {
     var p = D.phone, m = D.supportEmail;
-    if (!p && !m) return card(t('support'), '<p class="muted">' + lt(role() === 'admin' ? 'sup_admin' : 'sup_none') + '</p>');
+    if (!p && !m) return card(t('support'), '<p class="muted">' + lt(can('settings', 'e') ? 'sup_admin' : 'sup_none') + '</p>');
     return card(t('support'), (p ? '<p class="phone">' + tel(p) + '</p>' : '') + (m ? '<p><a class="lk" dir="ltr" href="mailto:' + esc(m) + '">' + esc(m) + '</a></p>' : ''));
   };
   /* Public account-deletion page: explains the in-app path and the support route (Google Play asks for a web page) */
@@ -687,7 +689,7 @@
   });
   viaSheet('edit-building', async function (d) {
     if (!v('bn')) return { err: t('need_fields') };
-    var row = bldgRow(); if (!can('owners', 'e') && role() !== 'admin') delete row.owner_id;
+    var row = bldgRow(); if (!can('money_rules', 'e')) delete row.owner_id;
     await upd('buildings', d.id, row); return { ok: t('saved') };
   });
   viaSheet('edit-cond', async function (d) {
@@ -943,10 +945,10 @@
     };
     return 'keep';
   };
-  function resolveReq(d) { if (!guard('inbox', 'e')) return 'keep'; run(async function () { await rpc('resolve_request', { p_id: d.id, p_status: 'done', p_resolution: null }); return { ok: t('saved') }; }); return 'keep'; }
+  function resolveReq(d) { if (!can('erase', 'e') && !guard('inbox', 'e')) return 'keep'; run(async function () { await rpc('resolve_request', { p_id: d.id, p_status: 'done', p_resolution: null }); return { ok: t('saved') }; }); return 'keep'; }
   A['close-req'] = resolveReq; A['resolve-rpt'] = resolveReq;
   A.erase = function (d) {
-    if (role() !== 'admin') { toast(t('noperm'), 'bad'); return 'keep'; }
+    if (!can('erase', 'e')) { toast(t('noperm'), 'bad'); return 'keep'; }
     ask(t('erase_t'), t('erase_confirm'), t('erase_btn'), function () { setTimeout(function () { run(async function () { await rpc('erase_tenant', { p_tenant: d.id }); return { ok: t('erased'), after: function () { S.stack = []; navTo('tenants'); } }; }); }, 0); }, 'bad');
     return 'keep';
   };
@@ -993,7 +995,7 @@
     await ins('tasks', { title: v('kt'), due_on: v('kd'), assigned_to: v('kw') && v('kw') !== 'admin' ? v('kw') : null }); return { ok: t('saved') };
   });
   A['task-done'] = function (d) {
-    var k = find(D.tasks, d.id); if (!k) return 'keep'; if (!(role() === 'admin' || can('tasks', 'e'))) { toast(t('noperm'), 'bad'); return 'keep'; }
+    var k = find(D.tasks, d.id); if (!k) return 'keep'; if (!can('tasks', 'e')) { toast(t('noperm'), 'bad'); return 'keep'; }
     run(async function () { await upd('tasks', d.id, { done_at: k.status === 'done' ? null : new Date().toISOString() }); return {}; });
     return 'keep';
   };
@@ -1017,16 +1019,16 @@
 
   /* ---------- Employees and permissions ---------- */
   async function grantAll(empId, perm) {
-    for (var i = 0; i < MODS.length; i++) { var m = MODS[i][0], o = perm[m] || {};
-      await rpc('set_employee_permission', { p_employee: empId, p_module: m, p_view: !!(o.v || o.e || o.c), p_edit: !!o.e, p_create: !!o.c }); }
+    /* an employee who gives rights writes only the sections they may give; the options stay with the administrator */
+    await Promise.all(MODS.filter(function (z) { return role() === 'admin' || !isOpt(z[0]); }).map(function (z) { var o = perm[z[0]] || {};
+      return rpc('set_employee_permission', { p_employee: empId, p_module: z[0], p_view: !!(o.v || o.e || o.c), p_edit: !!o.e, p_create: !!o.c }); }));
   }
-  function grantable2(m, a) { return role() === 'admin' || (m !== 'employees' && m !== 'accounts' && can(m, a)); }
   viaSheet('add-emp', async function () {
     var n = v('en'), e = v('ee').toLowerCase(); if (!n || !e) return { err: t('need_fields') }; if (!okEmail(e)) return { err: t('bad_email') };
     if (D.employees.some(function (z) { return z.email === e; })) return { err: t('dup_email') }; if (v('ep') && !okPhone(v('ep'))) return { err: t('bad_phone') };
     var ae = accCheck('e', null, e); if (ae) return { err: ae };
     var x = await rpc('save_employee', { p_id: null, p_full_name: n, p_full_name_ar: v('ea') || null, p_title: v('et') || v('eta') || null, p_phone: phoneE164(v('ep')), p_email: e, p_all_buildings: false, p_active: true });
-    if (v('etp') && role() === 'admin') { var perm = P(TPL[v('etp')]); for (var m in perm) for (var a in perm[m]) if (!grantable2(m, a)) delete perm[m][a]; await grantAll(x.id, perm); }
+    if (v('etp') && can('staff_rights', 'e')) { var perm = P(TPL[v('etp')]); for (var m in perm) for (var a in perm[m]) if (!grantable(m, a)) delete perm[m][a]; await grantAll(x.id, perm); }
     var am = await makeAccount('staff', x.id, e);
     return { ok: am || t('saved'), tone: am ? 'bad' : 'ok', after: function () { go('employee', x.id); } };
   });
@@ -1036,13 +1038,12 @@
     await rpc('save_employee', { p_id: x.id, p_full_name: n, p_full_name_ar: v('ea') || null, p_title: v('et') || v('eta') || null, p_phone: phoneE164(v('ep')), p_email: e, p_all_buildings: !!x.allB, p_active: x.on !== false });
     return { ok: t('saved') };
   });
-  function permEdit2(id) { if (!guard('employees', 'e')) return null; if (role() === 'staff' && S.user.id === id) { toast(t('perm_self'), 'bad'); return null; } return E(id); }
   A['perm-all'] = function (d) {
-    var x = permEdit2(d.id); if (!x) return 'keep'; var perm = {};
-    MODS.forEach(function (m) { m[1].split('').forEach(function (a) { if (grantable2(m[0], a)) { perm[m[0]] = perm[m[0]] || {}; perm[m[0]][a] = 1; } }); });
+    var x = permEdit(d.id); if (!x) return 'keep'; var perm = {};
+    MODS.forEach(function (m) { m[1].split('').forEach(function (a) { if (grantable(m[0], a)) { perm[m[0]] = perm[m[0]] || {}; perm[m[0]][a] = 1; } }); });
     run(async function () { await grantAll(x.id, perm); return { ok: t('perm_saved') }; }); return 'keep';
   };
-  A['perm-none'] = function (d) { var x = permEdit2(d.id); if (!x) return 'keep'; run(async function () { await grantAll(x.id, {}); return { ok: t('perm_saved') }; }); return 'keep'; };
+  A['perm-none'] = function (d) { var x = permEdit(d.id); if (!x) return 'keep'; run(async function () { await grantAll(x.id, {}); return { ok: t('perm_saved') }; }); return 'keep'; };
 
   /* ---------- Evaluation criteria, notes ---------- */
   viaSheet('crit-add', async function () { if (!v('ce') || !v('ca')) return { err: t('need_fields') }; await rpc('upsert_criterion', { p_key: 'c' + Date.now().toString(36), p_name_en: v('ce'), p_name_ar: v('ca'), p_position: D.criteria.length + 1, p_active: true }); return { ok: t('saved') }; });
@@ -1056,7 +1057,7 @@
   /* ---------- Support contact in Settings (administrator) ---------- */
   var pSet0 = PAGES.settings;
   PAGES.settings = function () {
-    var h = pSet0(); if (role() !== 'admin') return h;
+    var h = pSet0(); if (!can('settings', 'e')) return h;
     return h + card(lt('sup_t'), '<p class="muted sm">' + lt('sup_admin') + '</p>' + g2(fi('sph', lt('sup_ph'), D.phone, 'tel', ' dir="ltr"') + fi('sem', lt('sup_em'), D.supportEmail, 'email', ' dir="ltr"')) + '<div class="acts">' + btn('save-sup', 'ok', t('save'), 'pri') + '</div>');
   };
   A['save-sup'] = function () {
@@ -1067,7 +1068,7 @@
 
   /* ---------- Not connected yet: say so instead of saving in this tab ---------- */
   A['erase-owner'] = function (d) {
-    if (role() !== 'admin') { toast(t('noperm'), 'bad'); return 'keep'; }
+    if (!can('erase', 'e')) { toast(t('noperm'), 'bad'); return 'keep'; }
     if (D.buildings.some(function (b) { return b.ownerId === d.id; })) { toast(t('erase_o_blds'), 'bad'); return 'keep'; }
     ask(t('erase_ot'), t('erase_confirm'), t('erase_btn'), function () { setTimeout(function () { run(async function () { await rpc('erase_owner', { p_owner: d.id }); return { ok: t('erased'), after: function () { S.stack = []; navTo('owners'); } }; }); }, 0); }, 'bad');
     return 'keep';
@@ -1133,8 +1134,8 @@
   LV.changeLive = async function (el) {
     var a;
     if ((a = el.getAttribute('data-tpl'))) {
-      var x = permEdit2(a); if (!x || !el.value) return; var perm = P(TPL[el.value]);
-      for (var m in perm) for (var ac in perm[m]) if (!grantable2(m, ac)) delete perm[m][ac];
+      var x = permEdit(a); if (!x || !el.value) return; var perm = P(TPL[el.value]);
+      for (var m in perm) for (var ac in perm[m]) if (!grantable(m, ac)) delete perm[m][ac];
       run(async function () { await grantAll(x.id, perm); return { ok: t('perm_saved') }; }); return;
     }
     var li = (a = el.getAttribute('data-ls') || el.getAttribute('data-lo')) ? D.listings.find(function (z) { return String(z.id) === String(a); }) : null;

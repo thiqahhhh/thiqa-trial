@@ -13,7 +13,7 @@ function pRatings() {
   var xs = rateable(), nr = 0, nn = 0;
   xs.forEach(function (x) { if (ratings(x.id).length) nr++; else nn++; });
   var tabs = [['rated', t('rt_rated') + ' · ' + nr], ['none', t('rt_none') + ' · ' + nn]];
-  if (role() === 'admin') tabs.push(['crit', t('criteria')]);
+  if (can('settings', 'e')) tabs.push(['crit', t('criteria')]);
   var tab = S.tab.ratings || 'rated'; if (!tabs.some(function (z) { return z[0] === tab; })) tab = 'rated';
   var h = ph(t('n_ratings'), t('ratings_sub'));
   h += '<div class="notice gold">' + icon('lock') + '<p>' + t('rating_internal') + '</p></div>' + seg('ratings', tabs, tab);

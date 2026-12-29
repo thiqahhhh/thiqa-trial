@@ -4,7 +4,7 @@ var SH = null, PF = {}, CUR = { results: null }, MISSING = {};
 /* Pages that belong to one kind of account. Staff pages check permissions themselves. */
 var ROLEP = { thome: ['tenant'], tpay: ['tenant'], thist: ['tenant'], tlease: ['tenant'], thelp: ['tenant'], omsg: ['owner'], profile: ['owner'],
   payouts: ['owner'], employees: ['admin', 'staff'], employee: ['admin', 'staff'], tenants: ['admin', 'staff'], tenant: ['admin', 'staff'], lease: ['admin', 'staff'], owners: ['admin', 'staff'], owner: ['admin', 'staff'],
-  units: ['admin', 'staff'], accounts: ['admin', 'staff'], ratings: ['admin', 'staff'], rating: ['admin', 'staff'], tasks: ['admin', 'staff'], listings: ['admin', 'staff'], inbox: ['admin', 'staff'], settings: ['admin'], search: ['admin', 'staff'],
+  units: ['admin', 'staff'], accounts: ['admin', 'staff'], ratings: ['admin', 'staff'], rating: ['admin', 'staff'], tasks: ['admin', 'staff'], listings: ['admin', 'staff'], inbox: ['admin', 'staff'], settings: ['admin', 'staff'], search: ['admin', 'staff'],
   dashboard: ['admin', 'staff', 'owner'], buildings: ['admin', 'staff', 'owner'], building: ['admin', 'staff', 'owner'], unit: ['admin', 'staff', 'owner'], payments: ['admin', 'staff', 'owner'], maintenance: ['admin', 'staff', 'owner'], reports: ['admin', 'staff', 'owner'] };
 
 function ar() { return S.lang === 'ar'; }
@@ -39,6 +39,8 @@ function can(m, a) { a = a || 'v'; var r = role(); if (r === 'admin') return tru
 function guard(m, a) { if (can(m, a)) return true; toast(t('noperm'), 'bad'); return false; }
 function ownsB(bid) { var o = myOwner(), b = B(bid); return !!(o && b && b.ownerId === o.id); }
 function visBuildings() { if (role() === 'owner') return D.buildings.filter(function (b) { return ownsB(b.id); }); return can('buildings') || can('tenants') || can('payments') || can('maintenance') || can('reports') || can('listings') ? D.buildings : []; }
+/* The settings page has cards of several options; it opens for whoever holds one of them */
+function setMay() { return can('settings', 'e') || can('money_rules', 'e') || can('audit'); }
 function meName() { var r = role(); if (r === 'admin') return t('admin_name'); if (r === 'visitor') return t('r_visitor'); var o = r === 'staff' ? emp() : r === 'owner' ? myOwner() : myTenant(); return nm(o); }
 function whoName(id) { if (!id) return '—'; if (id === 'admin') return t('admin_name'); var x = E(id) || O(id) || TN(id); return x ? nm(x) : '—'; }
 function log(k, o) { D.log.unshift({ at: TODAY + ' ' + clock(), who: S.user ? (S.user.role === 'admin' ? 'admin' : S.user.id) : null, k: k, o: o || {} }); }
@@ -233,7 +235,7 @@ function navItems() {
   return [['dashboard', 'dash', 'n_dash', 1, 'g_over'], ['buildings', 'bldg', 'n_buildings', can('buildings'), 'g_prop'], ['tenants', 'users', 'n_tenants', can('tenants'), 'g_prop'],
     ['owners', 'key', 'n_owners', can('owners'), 'g_prop'], ['ratings', 'star', 'n_ratings', can('ratings'), 'g_prop'], ['payments', 'wallet', 'n_payments', can('payments'), 'g_ops'], ['maintenance', 'wrench', 'n_maint', can('maintenance'), 'g_ops'],
     ['tasks', 'check', 'n_tasks', can('tasks'), 'g_ops'], ['listings', 'tag', 'n_listings', can('listings'), 'g_ops'], ['rentals', 'home', 'n_rentals', 1, 'g_ops'], ['reports', 'chart', 'n_reports', can('reports'), 'g_co'],
-    ['inbox', 'msg', 'n_inbox', can('inbox') || can('notifications', 'c'), 'g_co'], ['employees', 'badge', 'n_employees', can('employees'), 'g_co'], ['accounts', 'lock', 'n_accounts', can('accounts'), 'g_co'], ['settings', 'sliders', 'n_settings', role() === 'admin', 'g_co']]
+    ['inbox', 'msg', 'n_inbox', can('inbox') || can('notifications', 'c'), 'g_co'], ['employees', 'badge', 'n_employees', can('employees'), 'g_co'], ['accounts', 'lock', 'n_accounts', can('accounts'), 'g_co'], ['settings', 'sliders', 'n_settings', setMay(), 'g_co']]
     .filter(function (x) { return x[3]; });
 }
 function activeNav() { var p = S.view.p; if (role() === 'owner' && (p === 'building' || p === 'unit')) return 'buildings'; return PARENT[p] || p; }

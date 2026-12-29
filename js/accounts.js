@@ -11,18 +11,19 @@ function accList(withNone) {
   D.tenants.forEach(function (x) { if (!x.deleted) out.push({ k: 't', x: x }); });
   return out.filter(function (r) { return withNone || r.x.acc; });
 }
-/* Who may manage which account. Staff never manage the administrator's or another employee's login:
-   resetting those passwords would let them sign in with more permissions than they were given. */
-function canAcc(k, a) {
+/* Who may manage which account. Staff never manage the administrator's login, and an employee's only with the option for it and only when
+   that employee has nothing they do not have: resetting such a password would let them sign in with more permissions than they were given. */
+function canAcc(k, a, x) {
   if (role() === 'admin') return true;
-  if (role() !== 'staff' || k === 'a' || k === 'e') return false;
+  if (role() !== 'staff' || k === 'a') return false;
+  if (k === 'e') return can('staff_rights', 'e') && (!x || covers(x));
   return can('accounts', a || 'v');
 }
 /* Turning sign-in on or off was already part of each profile's edit permission; it stays there too */
 function canToggle(k, x) {
   if (k === 'a') return false;
   if (role() === 'staff' && k === 'e' && S.user.id === x.id) return false;
-  return canAcc(k, 'e') || (k === 'e' && can('employees', 'e')) || (k === 't' && can('tenants', 'e')) || (k === 'o' && can('owners', 'e'));
+  return canAcc(k, 'e', x) || (k === 'e' && can('employees', 'e') && covers(x)) || (k === 't' && can('tenants', 'e')) || (k === 'o' && can('owners', 'e'));
 }
 function setAccOn(k, x, on) {
   if (k === 'o') { if (on) x.status = x.st0 && x.st0 !== 'disabled' ? x.st0 : 'active'; else { x.st0 = x.status; x.status = 'disabled'; } }
@@ -66,20 +67,20 @@ function addedMsg(x) { return x.acc ? tf('added_acc', { u: x.user }) : t('added_
 
 /* Account card on a profile page */
 function accCard(k, x) {
-  if (!canAcc(k, 'v') && !canToggle(k, x)) return '';
+  if (!canAcc(k, 'v', x) && !canToggle(k, x)) return '';
   var on = accOn(k, x), acts = '';
   if (!x.acc) {
-    acts = canAcc(k, 'c') ? btn('acc-create', 'plus', t('acc_create'), 'pri', x.id, { k: k }) : '';
+    acts = canAcc(k, 'c', x) ? btn('acc-create', 'plus', t('acc_create'), 'pri', x.id, { k: k }) : '';
     return card(t('login_acc'), empty(t('acc_none'), 'lock') + (acts ? '<div class="center">' + acts + '</div>' : ''));
   }
-  if (canAcc(k, 'e')) acts += btn('acc-edit', 'edit', t('acc_edit'), 'ghost', x.id, { k: k }) + btn('acc-pw', 'key', t('pw_reset'), 'ghost', x.id, { k: k });
+  if (canAcc(k, 'e', x)) acts += btn('acc-edit', 'edit', t('acc_edit'), 'ghost', x.id, { k: k }) + btn('acc-pw', 'key', t('pw_reset'), 'ghost', x.id, { k: k });
   if (canToggle(k, x)) acts += btn('acc-toggle', on ? 'lock' : 'ok', on ? t('disable') : t('enable'), on ? 'ghost' : 'pri', x.id, { k: k });
-  return card(t('login_acc'), kv([[t('username'), canAcc(k, 'v') ? '<code dir="ltr">' + esc(x.user) + '</code>' : '—'], [t('email'), x.email ? ltr(x.email) : '—'], [t('password'), '<span class="muted">••••••••</span> <small class="muted">' + t('pw_hidden') + '</small>'],
+  return card(t('login_acc'), kv([[t('username'), canAcc(k, 'v', x) ? '<code dir="ltr">' + esc(x.user) + '</code>' : '—'], [t('email'), x.email ? ltr(x.email) : '—'], [t('password'), '<span class="muted">••••••••</span> <small class="muted">' + t('pw_hidden') + '</small>'],
     [t('status'), bd(on ? 'acc_on' : 'acc_off') + (k === 'o' && x.status === 'pending' ? ' ' + bd('o_pending') : '') + (x.blocked ? ' ' + bd('blocked') : '')]]) + (acts ? '<div class="acts">' + acts + '</div>' : '') + '<p class="muted sm">' + t('acc_keep') + '</p>');
 }
 
 A['acc-create'] = function (d) {
-  if (!canAcc(d.k, 'c')) { toast(t('noperm'), 'bad'); return 'keep'; } var x = accObj(d.k, d.id);
+  if (!canAcc(d.k, 'c', accObj(d.k, d.id))) { toast(t('noperm'), 'bad'); return 'keep'; } var x = accObj(d.k, d.id);
   sheet({ title: t('acc_create') + ' · ' + nm(x), body: g2(fi('xu', t('username') + ' *', suggestUser(x.en, x.email), 'text', ' autocapitalize="off" autocomplete="off" spellcheck="false" dir="ltr"') + pwField('xp', t('password') + ' *')) + '<p class="muted sm">' + t('acc_email_h') + '</p><div class="notice">' + icon('lock') + '<p>' + t('pw_proto') + '</p></div>', ok: t('acc_create'), onOk: function () {
     var u = v('xu').toLowerCase(), p = v('xp'); if (!u || !p) return t('need_acc'); if (!okUser(u)) return t('bad_user'); if (userTaken(u, x)) return t('dup_user'); if (!okPw(p)) return t('bad_pw'); if (x.email && emailTaken(x.email.toLowerCase(), x)) return t('dup_login_email');
     x.user = u; x.pw = p; x.acc = 1; x.accAt = TODAY; x.accBy = me(); if (d.k !== 'o') x.on = true; lg('acc_new', x, { u: u }); toast(tf('acc_made', { u: u }));
@@ -87,7 +88,7 @@ A['acc-create'] = function (d) {
   return 'keep';
 };
 A['acc-edit'] = function (d) {
-  if (!canAcc(d.k, 'e')) { toast(t('noperm'), 'bad'); return 'keep'; } var x = accObj(d.k, d.id);
+  if (!canAcc(d.k, 'e', accObj(d.k, d.id))) { toast(t('noperm'), 'bad'); return 'keep'; } var x = accObj(d.k, d.id);
   sheet({ title: t('acc_edit') + ' · ' + nm(x), body: fi('xu', t('username') + ' *', x.user, 'text', ' autocapitalize="off" autocomplete="off" spellcheck="false" dir="ltr"') + fi('xm', t('email') + (d.k === 'e' || d.k === 'a' ? ' *' : ''), x.email, 'email', ' dir="ltr"') + '<p class="muted sm">' + t('acc_email_h2') + '</p>', onOk: function () {
     var u = v('xu').toLowerCase(), m = v('xm').toLowerCase();
     if (!okUser(u)) return t('bad_user'); if (userTaken(u, x)) return t('dup_user');
@@ -97,7 +98,7 @@ A['acc-edit'] = function (d) {
   return 'keep';
 };
 A['acc-pw'] = function (d) {
-  if (!canAcc(d.k, 'e')) { toast(t('noperm'), 'bad'); return 'keep'; } var x = accObj(d.k, d.id);
+  if (!canAcc(d.k, 'e', accObj(d.k, d.id))) { toast(t('noperm'), 'bad'); return 'keep'; } var x = accObj(d.k, d.id);
   sheet({ title: t('pw_reset') + ' · ' + nm(x), body: '<p class="muted">' + t('pw_reset_p') + '</p>' + pwField('xp', t('pw_new') + ' *') + '<div class="notice">' + icon('lock') + '<p>' + t('pw_proto') + '</p></div>', ok: t('pw_reset'), onOk: function () {
     var p = v('xp'); if (!okPw(p)) return t('bad_pw'); x.pw = p; lg('acc_pw', x); toast(t('pw_done'));
   } });
@@ -112,12 +113,12 @@ A['acc-toggle'] = function (d) {
 };
 /* One account in a sheet, from Accounts management */
 A['acc-open'] = function (d) {
-  if (!canAcc(d.k, 'v')) { toast(t('noperm'), 'bad'); return 'keep'; } var x = accObj(d.k, d.id), on = accOn(d.k, x);
+  if (!canAcc(d.k, 'v', accObj(d.k, d.id))) { toast(t('noperm'), 'bad'); return 'keep'; } var x = accObj(d.k, d.id), on = accOn(d.k, x);
   var prof = d.k === 't' ? (can('tenants') ? ['tenant', x.id] : null) : d.k === 'o' ? (can('owners') ? ['owner', x.id] : null) : d.k === 'e' ? (can('employees') ? ['employee', x.id] : null) : null;
   var acts = '';
   if (prof) acts += btn('open', 'user', t('open_profile'), 'ghost', prof[1], { p: prof[0] });
-  if (!x.acc && canAcc(d.k, 'c')) acts += btn('acc-create', 'plus', t('acc_create'), 'pri', x.id, { k: d.k });
-  if (x.acc && canAcc(d.k, 'e')) acts += btn('acc-edit', 'edit', t('acc_edit'), 'ghost', x.id, { k: d.k }) + btn('acc-pw', 'key', t('pw_reset'), 'ghost', x.id, { k: d.k });
+  if (!x.acc && canAcc(d.k, 'c', x)) acts += btn('acc-create', 'plus', t('acc_create'), 'pri', x.id, { k: d.k });
+  if (x.acc && canAcc(d.k, 'e', x)) acts += btn('acc-edit', 'edit', t('acc_edit'), 'ghost', x.id, { k: d.k }) + btn('acc-pw', 'key', t('pw_reset'), 'ghost', x.id, { k: d.k });
   if (x.acc && canToggle(d.k, x)) acts += btn('acc-toggle', on ? 'lock' : 'ok', on ? t('disable') : t('enable'), on ? 'bad' : 'pri', x.id, { k: d.k });
   sheet({ title: nm(x), wide: 1, body: kv([[t('acc_type'), bd('r_' + ACCK[d.k], 'mute')], [t('username'), x.acc ? '<code dir="ltr">' + esc(x.user) + '</code>' : '—'], [t('email'), x.email ? ltr(x.email) : '—'],
     [t('password'), x.acc ? '<span class="muted">••••••••</span> <small class="muted">' + t('pw_hidden') + '</small>' : '—'], [t('status'), x.acc ? bd(on ? 'acc_on' : 'acc_off') : bd('acc_none_s')], [t('linked'), (prof ? link(prof[0], prof[1], nm(x)) : nm(x)) + ' · ' + t('r_' + ACCK[d.k])],

@@ -11,6 +11,9 @@
   /* ---------- Texts ---------- */
   var FT = {
     n_finance: ['Accounting', 'المحاسبة'], n_ofin: ['My money', 'أموالي'], mod_accounting: ['Accounting', 'المحاسبة'],
+    mod_money_rules: ['Rules about money', 'قواعد المال'], modh_money_rules: ['Commission, owners\' shares, the owner of a building, categories, chart of accounts, and when an expense needs approval. Needs Accounting', 'العمولة، حصص المالكين، مالك البناية، الفئات، دليل الحسابات، ومتى يحتاج المصروف موافقة. يحتاج قسم المحاسبة'],
+    mod_finance_approve: ['Approve expenses', 'الموافقة على المصاريف'], modh_finance_approve: ['Approves or refuses, and their own expenses do not wait. Needs Accounting', 'يوافق أو يرفض، ومصاريفه هو لا تنتظر موافقة. يحتاج قسم المحاسبة'],
+    mod_books_reopen: ['Reopen a closed month', 'إعادة فتح شهر مغلق'], modh_books_reopen: ['And accept a difference in a cash count. Needs Accounting', 'وقبول الفرق في جرد النقد. يحتاج قسم المحاسبة'],
     modh_accounting: ['Building accounts, commission, owner statements, closing months', 'حسابات البنايات والعمولة وكشوف المالكين وإغلاق الأشهر'],
     tpl_acc: ['Accountant', 'محاسب'],
     fn_loading: ['Loading…', 'جار التحميل…'], fn_from: ['From month', 'من شهر'], fn_to: ['To month', 'إلى شهر'], fn_refresh: ['Refresh', 'تحديث'],
@@ -93,7 +96,7 @@
   var KINDS = ['revenue', 'expense', 'owner_payout', 'owner_receipt', 'commission_transfer', 'tenant_refund', 'tenant_adjustment', 'tenant_recovery', 'owner_adjustment', 'opening_cash', 'opening_owner', 'opening_company', 'opening_debt'];
 
   /* ---------- Permissions, pages, navigation ---------- */
-  if (!MODS.some(function (m) { return m[0] === 'accounting'; })) MODS.push(['accounting', 'vec']);
+  if (!MODS.some(function (m) { return m[0] === 'accounting'; })) MODS.push(['accounting', 'vec'], ['money_rules', 'e', 1], ['finance_approve', 'e', 1], ['books_reopen', 'e', 1]);
   TPL.tpl_acc = 'buildings:v payments:v reports:v accounting:vec';
   ROLEP.finance = ['admin', 'staff']; ROLEP.fbldg = ['admin', 'staff', 'owner']; ROLEP.ofin = ['owner'];
   PARENT.fbldg = 'finance';
@@ -233,7 +236,7 @@
     if (S.tab.fin === 'mov') S.tab.fin = 'journal';
     var tab = S.tab.fin || 'dash', f = range(), h = '<div class="chips vtop">' + btn('fin-view', 'home', t('sv_simple'), 'ghost sm', '', { v: 'simple' }) + '</div>' + ph(t('n_finance'), fmo(f.from) + (f.from !== f.to ? ' – ' + fmo(f.to) : ''), can('accounting', 'c') || can('ledger', 'c') ? btn('fin-new', 'plus', t('fn_new'), 'pri') : '');
     var tabs = [['dash', t('fn_dash')], ['bldgs', t('fn_bldgs')], ['periods', t('fn_periods')], ['reports', t('fn_reports')]];
-    if (role() === 'admin') tabs.push(['cats', t('fn_cats')]);
+    if (can('money_rules', 'e')) tabs.push(['cats', t('fn_cats')]);
     LV.fin.tabs.forEach(function (fn) { fn(tabs); });
     if (tab !== 'bldgs' && !tabs.some(function (x) { return x[0] === tab; })) tab = 'dash';
     // the building list is the lower part of the overview; its tiles still open it alone
@@ -347,7 +350,7 @@
       ms.map(function (m) { return '<tr><td class="name"><button class="lk"' + attr({ act: 'seg', k: 'fbm', v: m.period }) + '>' + esc(fmo(m.period)) + '</button></td><td>' + fc(m.charged, cur) + '</td><td>' + fc(m.collected, cur) + '</td><td>' + fc(m.expenses, cur) + '</td><td>' + fc(m.commission, cur) + '</td><td>' + fc(m.owners_part, cur) + '</td><td>' + fc(m.debts_end, cur) + '</td><td>' + stBadge(m.status) + '</td></tr>'; }).join('') + '</tbody></table></div>');
   }
   function ratesCard(d, bid) {
-    var adm = role() === 'admin';
+    var adm = can('money_rules', 'e');
     var body = d.rates.length ? d.rates.slice().reverse().map(function (r) {
       var future = r.from > CM;
       return srow('<span class="si gold">' + icon('star') + '</span>', '<span dir="ltr">' + n(r.percent) + '%</span> · ' + t('b_' + r.basis), t('fn_rate_from') + ' ' + esc(fmo(r.from)) + (r.end ? ' ' + t('fn_until') + ' ' + esc(fmo(r.end)) : '') + (r.advances === 'when_due' ? ' · ' + t('adv_when_due') : '') + (r.note ? ' · ' + esc(r.note) : ''),
@@ -356,7 +359,7 @@
     return card(t('fn_rates'), body + '<p class="muted sm">' + t('fn_rate_h') + '</p>', adm ? btn('fin-rate', 'plus', t('fn_set_rate'), 'ghost sm', bid) : '');
   }
   function sharesCard(d, bid) {
-    var adm = role() === 'admin', by = {};
+    var adm = can('money_rules', 'e'), by = {};
     d.shares.forEach(function (s) { (by[s.from] = by[s.from] || []).push(s); });
     var ks = Object.keys(by).sort().reverse();
     var body = ks.length ? ks.map(function (k) { return srow('<span class="si">' + icon('key') + '</span>', by[k].map(function (s) { return esc(arNm(s.name)) + ' <span dir="ltr">' + n(s.share) + '%</span>'; }).join(' · '), t('fn_rate_from') + ' ' + esc(fmo(k))); }).join('') : '<p class="muted">' + t('fn_shares_none') + '</p>';
@@ -443,7 +446,7 @@
   }
   function monthOpts(from, k) { var o = []; for (var i = 0; i < k; i++) { var m = addYm(from, i); o.push([m, fmo(m)]); } return o; }
   A['fin-rate'] = function (d) {
-    if (role() !== 'admin') { toast(t('noperm'), 'bad'); return 'keep'; }
+    if (!can('money_rules', 'e')) { toast(t('noperm'), 'bad'); return 'keep'; }
     liveSheet({ title: t('fn_set_rate') + ' · ' + bName(d.id), body: g2(fi('rp', t('fn_rate') + ' (%)', '', 'number', ' min="0" max="100" step="0.01" inputmode="decimal"') + fsel('rb', t('fn_basis'), [['collected', t('b_collected')], ['charged', t('b_charged')], ['net', t('b_net')]], 'collected')) +
       g2(fsel('rf', t('fn_rate_from'), monthOpts(addYm(CM, -12), 25), CM) + fsel('re', t('fn_rate_end'), [['', t('fn_no_end')]].concat(monthOpts(addYm(CM, -12), 49)), '')) +
       fsel('ra', t('fn_adv'), [['on_receipt', t('adv_on_receipt')], ['when_due', t('adv_when_due')]], 'on_receipt') + fi('rn', t('fn_note'), '') + '<p class="muted sm">' + t('fn_rate_h') + '</p>' }, async function () {
@@ -458,7 +461,7 @@
     return 'keep';
   };
   A['fin-shares'] = function (d) {
-    if (role() !== 'admin') { toast(t('noperm'), 'bad'); return 'keep'; }
+    if (!can('money_rules', 'e')) { toast(t('noperm'), 'bad'); return 'keep'; }
     var b = B(d.id), oo = [['', t('fn_pick')]].concat(D.owners.filter(function (o) { return !o.deleted; }).map(function (o) { return [o.id, nm(o)]; }));
     var rows = [0, 1, 2, 3].map(function (i) { return g2(fsel('so' + i, tf('fn_share_n', { n: i + 1 }), oo, i === 0 && b ? b.ownerId || '' : '') + fi('sp' + i, t('fn_pct') + ' (%)', i === 0 ? '100' : '', 'number', ' min="0" max="100" step="0.01"')); }).join('');
     liveSheet({ title: t('fn_set_shares') + ' · ' + bName(d.id), wide: 1, body: rows + fsel('sf', t('fn_rate_from'), monthOpts(addYm(CM, -12), 25), CM) + '<p class="muted sm">' + t('fn_shares_h') + '</p>' }, async function () {
@@ -526,7 +529,7 @@
       g2(fm('fa', t('fn_amount'), '') + fsel('fcur', t('currency'), [['IQD', 'IQD'], ['USD', 'USD']], bc, ' data-dep="1"')) + LV.fin.appr.note('fap') +
       g2(fi('fd', t('fn_date'), TODAY, 'date', ' max="' + TODAY + '"') + wrap('owner_adjustment opening_cash opening_owner opening_company', fsel('fdir', t('fn_dir'), [['1', t('fn_plus')], ['-1', t('fn_minus')]], '1'))) +
       wrap('revenue', fsel('fcr', t('fn_category'), catOpts('revenue'), '')) + wrap('expense', fsel('fce', t('fn_category'), catOpts('expense'), '')) +
-      wrap('expense', g2(fsel('fpy', t('fn_payer'), [['owner', t('py_owner')], ['tenant', t('py_tenant')]].concat(can('ledger', 'c') || role() === 'admin' ? [['company', t('py_company')]] : []), 'owner', ' data-dep="1"') +
+      wrap('expense', g2(fsel('fpy', t('fn_payer'), [['owner', t('py_owner')], ['tenant', t('py_tenant')]].concat(can('ledger', 'c') ? [['company', t('py_company')]] : []), 'owner', ' data-dep="1"') +
         fsel('fpd', t('fn_status'), [['1', t('fn_paid_now')], ['0', t('fn_unpaid')]], '1', ' data-dep="1"'))) +
       wrap('owner_payout owner_receipt owner_adjustment opening_owner', fsel('fo', t('fn_owner'), bOwners(bid), b ? b.ownerId : '', ' data-dep="1"') + '<p class="notice" id="fo_due" role="status"></p>') +
       wrap('tenant_refund tenant_adjustment tenant_recovery opening_debt expense', fsel('fl', t('fn_tenant'), [['', t('fn_pick')]].concat(leases), '')) +
@@ -589,7 +592,7 @@
   function periodsTab() {
     var x = cached('per', function () { return rpc('finance_periods_list', { p_from: addYm(CM, -23) + '-01', p_to: CM + '-01' }); });
     if (!x || x.e) return card('', wait(x));
-    var ed = can('accounting', 'e'), adm = role() === 'admin';
+    var ed = can('accounting', 'e'), adm = ed && can('books_reopen', 'e');
     // months close in order: only the oldest month that is not closed can be closed; only the latest closed month can be reopened
     var notClosed = x.d.filter(function (p) { return p.status !== 'closed'; }), nextClose = notClosed.length ? notClosed[notClosed.length - 1].period : null;
     var closed = x.d.filter(function (p) { return p.status === 'closed'; }), lastClosed = closed.length ? closed[0].period : null;
@@ -616,7 +619,7 @@
     return card(t('fn_cat_rev'), part('revenue'), btn('fin-cat', 'plus', t('fn_cat_add'), 'ghost sm', '', { k: 'revenue' })) + card(t('fn_cat_exp'), part('expense'), btn('fin-cat', 'plus', t('fn_cat_add'), 'ghost sm', '', { k: 'expense' }));
   }
   A['fin-cat'] = function (d) {
-    if (role() !== 'admin') { toast(t('noperm'), 'bad'); return 'keep'; }
+    if (!can('money_rules', 'e')) { toast(t('noperm'), 'bad'); return 'keep'; }
     var c = d.id ? (LV.fcats || []).find(function (z) { return z.id === d.id; }) : null;
     liveSheet({ title: c ? esc(c.name) : t('fn_cat_add'), body: (c ? '' : fi('cc', t('fn_code'), '', 'text', ' dir="ltr" autocapitalize="off"')) + g2(fi('cn', t('fn_name_en'), c ? c.name : '') + fi('ca', t('fn_name_ar'), c ? c.name_ar : '')) +
       fck('ci', t('fn_in_comm'), c ? c.in_commission : true) + fck('cx', t('fn_active'), c ? c.active : true) }, async function () {
