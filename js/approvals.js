@@ -62,9 +62,9 @@
   /* ---------- Settings (administrator) ---------- */
   var pSet0 = PAGES.settings;
   PAGES.settings = function () {
-    var h = pSet0(); if (!can('money_rules', 'e')) return h; var p = pol();
-    var c = card(t('ap_t'), '<p class="muted sm">' + t('ap_h') + '</p><label class="swrow"><span class="sw"><input type="checkbox" id="f_ap_on"' + (p.on ? ' checked' : '') + ' data-apsw><span></span></span><b id="ap_lbl">' + t(p.on ? 'ap_on' : 'ap_off') + '</b></label>' +
-      '<div id="ap_from"' + (p.on ? '' : ' hidden') + '><h3 class="fin-sub">' + t('ap_from') + '</h3>' + g2(fm('ap_iqd', 'IQD', n(p.iqd) || '0') + fm('ap_usd', 'USD', n(p.usd) || '0')) + '<p class="muted sm">' + t('ap_from_h') + '</p></div><div class="acts">' + btn('ap-save', 'ok', t('save'), 'pri') + '</div>');
+    var h = pSet0(); if (!can('money_rules', 'e')) return h; var p = pol(), sw = LATE && document.getElementById('f_ap_on'), on = sw ? sw.checked : p.on;  // on: also while a late answer redraws the page under someone who has just switched it
+    var c = card(t('ap_t'), '<p class="muted sm">' + t('ap_h') + '</p><label class="swrow"><span class="sw"><input type="checkbox" id="f_ap_on"' + (p.on ? ' checked' : '') + ' data-apsw><span></span></span><b id="ap_lbl">' + t(on ? 'ap_on' : 'ap_off') + '</b></label>' +
+      '<div id="ap_from"' + (on ? '' : ' hidden') + '><h3 class="fin-sub">' + t('ap_from') + '</h3>' + g2(fm('ap_iqd', 'IQD', n(p.iqd) || '0') + fm('ap_usd', 'USD', n(p.usd) || '0')) + '<p class="muted sm">' + t('ap_from_h') + '</p></div><div class="acts">' + btn('ap-save', 'ok', t('save'), 'pri') + '</div>');
     var i = h.indexOf('<section', h.indexOf('<section') + 1); return i > 0 ? h.slice(0, i) + c + h.slice(i) : h + c;
   };
   document.addEventListener('change', function (e) { if (!(e.target.hasAttribute && e.target.hasAttribute('data-apsw'))) return; document.getElementById('ap_from').hidden = !e.target.checked; document.getElementById('ap_lbl').textContent = t(e.target.checked ? 'ap_on' : 'ap_off'); });

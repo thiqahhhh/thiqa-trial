@@ -318,10 +318,23 @@ function patchKids(a, b) {
   }
   while (x) { var z = x.nextSibling; a.removeChild(x); x = z; }
 }
+/* An answer that arrives late redraws the page by itself. It must not undo what the person has typed or ticked meanwhile: a field they changed keeps
+   its content as long as the page has no new value for it. Every other redraw puts the page's own values in, as before (a sent message empties its box). */
+var LATE = false;
+function lateRender() { LATE = true; try { render(); } finally { LATE = false; } }
+function typedOver(x, y, k) {
+  if (!LATE) return false;
+  if (k === 'INPUT') return x.type === 'checkbox' || x.type === 'radio' ? x.checked !== x.defaultChecked && x.defaultChecked === y.hasAttribute('checked') : x.type !== 'file' && x.value !== x.defaultValue && x.defaultValue === y.defaultValue;
+  if (k === 'TEXTAREA') return x.value !== x.defaultValue && x.defaultValue === y.defaultValue;
+  if (k !== 'SELECT') return false;
+  var own = function (z) { var o = z.querySelector('option[selected]') || z.querySelector('option'); return o ? o.value : ''; }; return x.value !== own(x) && own(x) === own(y) && !!Array.prototype.find.call(y.options, function (o) { return o.value === x.value; });
+}
 function patchEl(x, y) {
-  var i, at = y.attributes, k = x.nodeName;
+  var i, at = y.attributes, k = x.nodeName, typed = typedOver(x, y, k), has = typed && k !== 'INPUT' ? x.value : null;
   for (i = 0; i < at.length; i++) if (x.getAttribute(at[i].name) !== at[i].value) x.setAttribute(at[i].name, at[i].value);
   for (i = x.attributes.length - 1; i >= 0; i--) { var n = x.attributes[i].name; if (!y.hasAttribute(n) && !(k === 'DETAILS' && n === 'open')) x.removeAttribute(n); }
+  if (typed && k === 'INPUT') return;
+  if (typed) { patchKids(x, y); if (x.value !== has) x.value = has; return; }
   if (k === 'INPUT') { if (x.type === 'checkbox' || x.type === 'radio') x.checked = y.hasAttribute('checked'); else if (x.type !== 'file' && x.value !== y.value) x.value = y.value; return; }
   if (k === 'TEXTAREA') { patchKids(x, y); if (x.value !== y.defaultValue) x.value = y.defaultValue; return; }
   var sel = k === 'SELECT' ? y.value : null;

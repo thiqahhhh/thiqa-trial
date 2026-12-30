@@ -122,7 +122,7 @@
     if (x === undefined) {
       var mine = C; // every save and every page change starts a new store: an answer asked for before it is dropped, so old figures never cover new ones
       C[key] = null; waiting(1);
-      job().then(function (d) { mine[key] = { d: d }; if (mine === C) { old(key); if (Object.keys(OLD).length > 80) OLD = {}; OLD[key] = d; } }, function (e) { mine[key] = { e: e }; }).then(function () { waiting(-1); if (S.user && mine === C) render(); });
+      job().then(function (d) { mine[key] = { d: d }; if (mine === C) { old(key); if (Object.keys(OLD).length > 80) OLD = {}; OLD[key] = d; } }, function (e) { mine[key] = { e: e }; }).then(function () { waiting(-1); if (S.user && mine === C) lateRender(); });
       return old(key);
     }
     return x || old(key);
@@ -682,6 +682,8 @@
     if (!rep) return h + card('', '<p class="muted">' + t('fn_pick') + '</p>');
     if ('wait' in rep) return h + card('', wait(rep.wait));
     rep.key = rep.key || { co: 'company-totals', bm: 'building-month', by: 'building-months', own: 'owner-statement', ten: 'tenant-statement', com: 'commission', arr: 'arrears', exp: 'expenses', cash: 'cash-flow' }[rf.ty] || rf.ty;
+    // totals added up here are exact to the cent, on the screen and in the file (0.1 + 0.2 is not 0.30000000000000004)
+    rep.rows.forEach(function (r) { rep.cols.forEach(function (c, i) { if (c.m && typeof r.c[i] === 'number') r.c[i] = Math.round(r.c[i] * 100) / 100; }); });
     LV.frep = rep;
     h += card(esc(rep.title), '<p class="muted sm">' + esc(rep.sub) + '</p><div class="chips">' + btn('fin-export', 'file', t('fn_csv'), 'ghost sm', '', { f: 'csv' }) + btn('fin-export', 'file', t('fn_xlsx'), 'ghost sm', '', { f: 'xlsx' }) + btn('fin-export', 'file', t('fn_pdf'), 'ghost sm', '', { f: 'pdf' }) + (rep.acts || '') + '</div>' + (rep.note || '') + repTable(rep));
     return h;

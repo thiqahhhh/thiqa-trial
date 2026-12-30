@@ -117,7 +117,11 @@
   SRV_AR = SRV_AR.concat([["only the administrator changes this policy", "فقط المدير يغيّر هذه السياسة."], ["only the administrator can reopen a closed month", "فقط المدير يعيد فتح شهر مغلق."],
     ["only the administrator grants this", "المدير وحده يمنح هذه الصلاحية."], ["nobody changes their own", "لا يمكن لأحد تغيير صلاحياته أو بناياته بنفسه."],
     ["you cannot change this for somebody who has more than you, or give more than you have", "لا يمكنك تعديل من عنده أكثر منك، ولا منح ما ليس عندك."], ["you cannot grant a right you do not hold", "لا يمكنك منح صلاحية ليست عندك."],
-    ["only the administrator", "هذا الإجراء للمدير فقط."], ["the percentage must be between 0 and 100", "النسبة يجب أن تكون بين 0 و100."],
+    ["only the administrator", "هذا الإجراء للمدير فقط."], ["this amount is too small", "المبلغ صغير جدًا: قيمته صفر بعملة البناية."],
+    ["the rent is too large", "الإيجار كبير جدًا. تأكد من عدد الأصفار."],
+    ["the exchange rate must be between 100 and 100000", "سعر الصرف يجب أن يكون بين 100 و100000 دينار للدولار."],
+    ["write the percentage with at most two decimals", "اكتب النسبة برقمين فقط بعد الفاصلة."],
+    ["the percentage must be between 0 and 100", "النسبة يجب أن تكون بين 0 و100."],
     ["choose how the commission is calculated", "اختر طريقة احتساب العمولة."], ["choose the month the rate starts", "اختر شهر بدء النسبة."], ["start month too far ahead", "شهر البدء بعيد جدًا."],
     ["a new rate starts this month or later; past months keep their rate", "النسبة الجديدة تبدأ من هذا الشهر أو بعده؛ الأشهر السابقة تبقى على نسبتها."],
     ["a rate already starts in this month", "توجد نسبة تبدأ في هذا الشهر."], ["commission rates are never edited; add a new rate from a later month", "لا تُعدّل نسب العمولة؛ أضف نسبة جديدة من شهر لاحق."],
@@ -492,8 +496,8 @@
     (LV.lim ? seenAll('payments', { p_before: from, p_tenant: k === 't' ? id : null, p_lease: k === 'l' ? id : null, p_building: k === 'all' && id ? id : null }) : q('payments', PAYC, f)).then(function (rows) {
       if (LV.got !== got) return; // the data was read again meanwhile
       rows = rows.filter(function (p) { return !find(D.pays, p.id); }); var add = rows.map(LV.payRow).sort(function (a, b) { return a.date < b.date ? -1 : 1; });
-      D.pays = add.concat(D.pays); if (LV.lim && LV.maskPays) LV.maskPays(rows); got[key] = 'ok'; if (!SH) render();
-    }).catch(function () { if (LV.got === got) { got[key] = 'bad'; if (!SH) render(); } });
+      D.pays = add.concat(D.pays); if (LV.lim && LV.maskPays) LV.maskPays(rows); got[key] = 'ok'; if (!SH) lateRender();
+    }).catch(function () { if (LV.got === got) { got[key] = 'bad'; if (!SH) lateRender(); } });
   }
   A.older = function (d) { delete LV.got[d.k + ':' + (d.i || '')]; getOlder(d.k, d.i || ''); };
   /* Reading one tenant's evaluations is written to the log, once per visit to the app */
@@ -1102,7 +1106,7 @@
       LV.rep[key] = null;
       rpc('report_finance', { p_from: from, p_to: to, p_building: f.b || null, p_currency: 'USD' })
         .then(function (x) { LV.rep[key] = x; }, function (e) { LV.rep[key] = { err: errMsg(e) }; })
-        .then(function () { if (S.view.p === 'reports') render(); });
+        .then(function () { if (S.view.p === 'reports') lateRender(); });
     }
     var body = !r ? '<p class="muted">' + lt('loading') + '</p>' : r.err ? '<p class="err">' + esc(r.err) + '</p>' :
       kv([[lt('rp_col'), fmtU(+r.collected)], [lt('rp_out'), fmtU(+r.outstanding)], [lt('rp_over'), fmtU(+r.overdue)], [lt('rp_pend'), fmtU(+r.pending_review)],
